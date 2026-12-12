@@ -336,3 +336,12 @@ table.data td.n, table.data th.n { text-align: right; white-space: nowrap; }
 .insight .v { font-size: 1.25rem; font-weight: 800; color: var(--green-900); }
 
 footer.site { text-align: center; color: var(--muted); font-size: .85rem; padding: 24px 16px; }
+
+/* Comparația pe telefon: încap 3 coloane fără scroll orizontal */
+@media (max-width: 760px) {
+  .compare-table { min-width: 0; font-size: .82rem; table-layout: fixed; }
+  .compare-table th, .compare-table td { padding: 7px 4px; word-break: break-word; }
+  .compare-table th[scope=row] { width: 74px; font-size: .72rem; }
+  .compare-table thead th { font-size: .78rem; }
+  .compare-table td.best::after { content: ""; }
+}

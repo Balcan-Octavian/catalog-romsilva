@@ -53,13 +53,15 @@
     const totDisp = rows.reduce((a, r) => a + (r.disponibil || 0), 0);
     const maxVol = [...cu].sort((a, b) => b.volum - a.volum)[0];
     const ieftin = cu.filter((r) => r.pret && r.nr >= 30).sort((a, b) => a.pret - b.pret)[0];
-    const acop = rows.filter((r) => r.acoperire !== null).sort((a, b) => a.acoperire - b.acoperire);
+    const acop = rows.filter((r) => r.acoperire !== null && r.nr > 0).sort((a, b) => a.acoperire - b.acoperire);
+    const fara = rows.filter((r) => r.faraCatalog).map((r) => 'DS ' + r.cod);
     const card = (t, v, s, href) => '<a class="card insight" style="text-decoration:none;color:inherit" ' + (href ? 'href="' + href + '"' : '') + '><div class="small muted">' + t + '</div><div class="v">' + v + '</div><div class="small">' + s + '</div></a>';
     document.getElementById('insights').innerHTML =
       card('Cel mai mult lemn', 'DS ' + esc(maxVol.cod), fmt.mc(maxVol.volum) + ' în ' + fmt.num(maxVol.nr) + ' partizi', link(maxVol.cod)) +
       (ieftin ? card('Cel mai mic preț mediu', 'DS ' + esc(ieftin.cod), fmt.pret(ieftin.pret) + ' (min. 30 partizi)', link(ieftin.cod)) : '') +
       card('Ajuns în catalog, la nivel național', fmt.pct(totDisp ? (totVol / totDisp) * 100 : null), fmt.mc(totVol) + ' din ' + fmt.mc(totDisp) + ' disponibili') +
-      (acop.length ? card('Cea mai mică parte scoasă la vânzare', 'DS ' + esc(acop[0].cod), fmt.pct(acop[0].acoperire) + ' din disponibil', acop[0].nr ? link(acop[0].cod) : null) : '');
+      (acop.length ? card('Cea mai mică parte scoasă la vânzare', 'DS ' + esc(acop[0].cod), fmt.pct(acop[0].acoperire) + ' din disponibil' +
+        (fara.length ? '<br><span class="muted">' + esc(fara.join(', ')) + ': nicio partidă în catalog</span>' : ''), link(acop[0].cod)) : '');
   }
 
   // ---------- Tabel sortabil ----------
