@@ -108,9 +108,9 @@
   function renderChart() {
     if (!window.Chart) { document.querySelector('.chart-box').innerHTML = '<div class="state">Graficul nu s-a putut încărca.</div>'; return; }
     const cfg = {
-      volum: { label: 'Volum în catalog (m³)', v: (r) => r.volum, color: '#2f7a4b' },
-      pret: { label: 'Preț mediu (lei/m³)', v: (r) => r.pret, color: '#a0662d' },
-      acoperire: { label: '% din volumul disponibil', v: (r) => r.acoperire, color: '#245e3b' },
+      volum: { label: 'Volum în catalog (m³)', v: (r) => r.volum, color: '#3F5E2C' },
+      pret: { label: 'Preț mediu (lei/m³)', v: (r) => r.pret, color: '#B5532E' },
+      acoperire: { label: '% din volumul disponibil', v: (r) => r.acoperire, color: '#6E8A4A' },
     }[metric];
     const data = rows.filter((r) => cfg.v(r) !== null && r.nr > 0).sort((a, b) => cfg.v(b) - cfg.v(a));
     if (chart) chart.destroy();
@@ -162,11 +162,11 @@
         id: 'dir', type: 'circle', source: 'dir',
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'volum']], 0, 4, Math.sqrt(maxVol), 34],
-          'circle-color': ['interpolate', ['linear'], ['get', 'pret'], 90, '#2f9a5a', 140, '#d9b44a', 190, '#8a4b1f'],
+          'circle-color': ['interpolate', ['linear'], ['get', 'pret'], 90, '#3F5E2C', 140, '#C9A04F', 190, '#B5532E'],
           'circle-opacity': 0.8, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#fff',
         },
       });
-      map.addLayer({ id: 'dir-l', type: 'symbol', source: 'dir', layout: { 'text-field': ['get', 'cod'], 'text-size': 10, 'text-offset': [0, 0], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#12321f', 'text-halo-color': '#fff', 'text-halo-width': 1.2 } });
+      map.addLayer({ id: 'dir-l', type: 'symbol', source: 'dir', layout: { 'text-field': ['get', 'cod'], 'text-size': 10, 'text-offset': [0, 0], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#26291C', 'text-halo-color': '#fff', 'text-halo-width': 1.2 } });
       const pop = new maplibregl.Popup({ closeButton: false, offset: 10 });
       map.on('mousemove', 'dir', (e) => {
         const p = e.features[0].properties;

@@ -226,6 +226,20 @@
     return '<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="' + fill + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON_PATHS[name] + '</svg>';
   }
 
+  // ---------- Animații: pornite / oprite ----------
+  // Un singur buton în meniu oprește toate efectele continue (frunze, ploaie, copaci la cursor).
+  // Se ține minte în localStorage; „reduce motion" din sistem le oprește oricum.
+  const Motion = {
+    off() { return localStorage.getItem('rs_motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches; },
+    set(off) {
+      localStorage.setItem('rs_motion', off ? 'off' : 'on');
+      document.documentElement.classList.toggle('no-motion', off);
+      document.dispatchEvent(new CustomEvent('motion-change'));
+      renderNav();
+    },
+  };
+  if (localStorage.getItem('rs_motion') === 'off') document.documentElement.classList.add('no-motion');
+
   // ---------- Navigație ----------
   const PAGES = [
     { href: 'index.html', label: 'Acasă', icon: 'home' },
@@ -249,7 +263,11 @@
           '<span class="nav-icon" aria-hidden="true">' + icon(p.icon) + '</span><span class="nav-label">' + p.label + '</span>' +
           (p.badge && nFav ? '<span class="badge">' + nFav + '</span>' : '') + '</a>';
       }).join('') +
-      '</div>';
+      '</div>' +
+      '<div class="nav-right"><button type="button" class="motion-btn" id="motion-btn" aria-pressed="' + Motion.off() + '" title="' + (Motion.off() ? 'Pornește animațiile' : 'Oprește animațiile') + '">' +
+        (Motion.off() ? '<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>' : '<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>') +
+        '<span class="motion-label">' + (Motion.off() ? 'Pornește animațiile' : 'Oprește animațiile') + '</span></button></div>';
+    document.getElementById('motion-btn').addEventListener('click', () => Motion.set(!Motion.off()));
   }
   document.addEventListener('store-change', renderNav);
   // Sincronizare între taburi deschise simultan
@@ -298,7 +316,7 @@
   // ---------- Numere care „cresc" de la 0 (number pop-in) ----------
   // Caută primul număr din text (format românesc: 27.269 sau 6,3) și îl animă până la valoarea finală.
   function countUp(root) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (Motion.off()) return;
     (root || document).querySelectorAll('.kpi .v, .stat .v, .insight .v').forEach((el) => {
       if (el.dataset.counted) return;
       const txt = el.textContent;
@@ -320,5 +338,5 @@
     });
   }
 
-  window.App = { countUp, icon, ocol, fmt, esc, tipCod, tipLabel, zonaLabel, ZONE, NIVEL, TIP_VANZARE, cheie, coordValide, distantaKm, Store, UI, toast, difPret, difBadge, medii, linkNavigatie, rezumat };
+  window.App = { Motion, countUp, icon, ocol, fmt, esc, tipCod, tipLabel, zonaLabel, ZONE, NIVEL, TIP_VANZARE, cheie, coordValide, distantaKm, Store, UI, toast, difPret, difBadge, medii, linkNavigatie, rezumat };
 })();
