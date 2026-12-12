@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Caută partizi · Lemn de vânzare</title>
+  <meta name="theme-color" content="#F4F5E8">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2l6 8h-3l4 6H5l4-6H6z' fill='%232f7a4b'/><rect x='11' y='16' width='2' height='6' fill='%238a5a2b'/></svg>">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&family=Young+Serif&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=20">
+</head>
+<body>
+  <nav id="nav" aria-label="Navigație principală"></nav>
+
+  <main class="catalog" id="catalog">
+    <!-- Panoul din stânga: căutare, filtre, listă -->
+    <div class="side" id="side">
+      <form class="searchbar" id="search-form" role="search" onsubmit="return false">
+        <div class="search-input">
+          <label for="f-cauta" class="sr-only">Caută după ocol sau număr SUMAL</label>
+          <input id="f-cauta" name="cauta" type="search" placeholder="Ocol sau nr. SUMAL…" autocomplete="off">
+        </div>
+        <button type="button" class="btn btn-outline filters-toggle" id="filters-btn" aria-expanded="false" aria-controls="filters">
+          <svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg> Filtre <span class="badge" id="filters-count" hidden></span>
+        </button>
+      </form>
+
+      <div class="near-banner" id="near-banner" hidden></div>
+
+      <div class="filters" id="filters">
+        <div class="row">
+          <div>
+            <label for="f-directie">Direcție silvică</label>
+            <select id="f-directie" name="directie"><option value="">Toate</option></select>
+          </div>
+          <div>
+            <label for="f-ocol">Ocol silvic</label>
+            <input id="f-ocol" name="ocol" type="text" list="ocoale" placeholder="Toate" autocomplete="off">
+            <datalist id="ocoale"></datalist>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="f-specie">Specie principală</label>
+            <select id="f-specie" name="specie"><option value="">Toate</option></select>
+          </div>
+          <div>
+            <label for="f-in_zona">Zonă protejată</label>
+            <select id="f-in_zona" name="in_zona">
+              <option value="">Indiferent</option>
+              <option value="niciuna">În afara zonelor protejate</option>
+              <option value="oricare">Atinge o zonă protejată</option>
+              <option value="natura2000">Natura 2000</option>
+              <option value="arii-protejate">Arii protejate</option>
+              <option value="zonare-parcuri">Zonare parcuri</option>
+              <option value="zone-conservare">Zone de conservare</option>
+              <option value="unesco">UNESCO</option>
+              <option value="paduri-virgine">Păduri virgine</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:10px">
+          <label>Mod de vânzare</label>
+          <div class="seg" id="f-tip_vanzare" role="group" aria-label="Mod de vânzare">
+            <button type="button" data-v="" class="on">Oricare</button>
+            <button type="button" data-v="pe_picior">Pe picior</button>
+            <button type="button" data-v="fasonat">Fasonat</button>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="f-volum_min">Volum min (m³)</label>
+            <input id="f-volum_min" name="volum_min" type="number" min="0" inputmode="numeric" placeholder="0">
+          </div>
+          <div>
+            <label for="f-volum_max">Volum max (m³)</label>
+            <input id="f-volum_max" name="volum_max" type="number" min="0" inputmode="numeric" placeholder="oricât">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="f-pret_min">Preț min (lei/m³)</label>
+            <input id="f-pret_min" name="pret_min" type="number" min="0" inputmode="numeric" placeholder="0">
+          </div>
+          <div>
+            <label for="f-pret_max">Preț max (lei/m³)</label>
+            <input id="f-pret_max" name="pret_max" type="number" min="0" inputmode="numeric" placeholder="oricât">
+          </div>
+        </div>
+        <label class="check" style="margin-bottom:10px"><input type="checkbox" id="f-servitute"> Fără drept de servitute (acces direct)</label>
+        <div class="filters-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="reset-btn">Resetează filtrele</button>
+          <button type="button" class="btn btn-sm" id="apply-btn">Arată rezultatele</button>
+        </div>
+      </div>
+
+      <div class="active-filters" id="active-filters" aria-label="Filtre active"></div>
+
+      <div class="results-head">
+        <div class="results-count" id="results-count" aria-live="polite">Se încarcă…</div>
+        <div class="sort-wrap">
+          <label for="f-sort" class="sr-only">Sortează</label>
+          <select id="f-sort" name="sort">
+            <option value="">Implicit</option>
+            <option value="pret">Preț crescător</option>
+            <option value="-pret">Preț descrescător</option>
+            <option value="-volum">Volum descrescător</option>
+            <option value="volum">Volum crescător</option>
+            <option value="-procent_protejat">Cele mai protejate</option>
+          </select>
+        </div>
+        <label class="check small" style="width:100%"><input type="checkbox" id="f-bbox"> Doar partizile din zona vizibilă pe hartă</label>
+      </div>
+      <div class="no-geo-note" id="no-geo-note" hidden></div>
+
+      <div class="list" id="list" aria-live="polite"></div>
+    </div>
+
+    <!-- Harta -->
+    <div class="map-wrap">
+      <div id="map" role="region" aria-label="Harta partizilor"></div>
+      <div class="map-loading" id="map-loading">Se încarcă harta…</div>
+      <div class="map-overlay" id="map-overlay">
+        <span id="map-count">–</span>
+        <div class="legend">
+          <span><i class="dot" style="background:#3F5E2C"></i> Pe picior</span>
+          <span><i class="dot" style="background:#B5532E"></i> Fasonat</span>
+          <span><i class="dot" style="background:#D9A441"></i> Favorită</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comutator Listă / Hartă pe telefon -->
+    <div class="view-switch" role="group" aria-label="Vizualizare">
+      <button type="button" class="on" data-view="list">Listă</button>
+      <button type="button" data-view="map">Hartă</button>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="js/config.js?v=20"></script>
+  <script src="js/api.js?v=20"></script>
+  <script src="js/common.js?v=20"></script>
+  <script src="js/fx.js?v=20"></script>
+  <script src="js/garden.js?v=20"></script>
+  <script src="js/catalog.js?v=20"></script>
+</body>
+</html>
