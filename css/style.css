@@ -443,3 +443,7 @@ body { transition: background-color 1s linear; }
 /* Pe pagina de start stropitoarea stă peste hero-ul verde, așa că îi dăm fundal alb */
 .watering-can svg { transform: scaleX(-1); display: block; }
 @media (max-width: 760px) { main.container > h1, .detail-head h1 { padding-right: 64px; } }
+/* Cardurile cu cifre-cheie: complet sub hero, deasupra efectelor, clare */
+.kpis { margin-top: 20px; position: relative; z-index: 2; }
+.kpi { background: #fff; border: 1px solid var(--line); }
+.kpi .v { color: var(--green-900); }
