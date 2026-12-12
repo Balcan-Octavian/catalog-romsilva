@@ -1,8 +1,7 @@
 // „Grădina": o stropitoare udă fundalul, iar iarba crește pe tot ecranul
 // în funcție de cât timp petreci pe site.
 //
-// - Timpul se adună în localStorage (rs_garden_sec), deci grădina continuă
-//   de la o pagină la alta și la următoarea vizită.
+// - Grădina pornește de la zero la fiecare pagină deschisă (nu se salvează nimic).
 // - Progresul p merge de la 0 la 1 în GROW_SECONDS secunde.
 // - Fundalul paginii trece treptat de la alb-gri la verde deschis.
 // - Iarba e desenată pe un <canvas> fix, în spatele conținutului (z-index -1),
@@ -10,11 +9,11 @@
 // - Click pe stropitoare = ploaie mai puternică și un mic „boost" de creștere.
 (function () {
   const GROW_SECONDS = 300;            // 5 minute până la grădina completă
-  const KEY = 'rs_garden_sec';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = matchMedia('(max-width: 760px)').matches;
 
-  let sec = parseFloat(localStorage.getItem(KEY)) || 0;
+  let sec = 0;
+  localStorage.removeItem('rs_garden_sec'); // curățăm progresul salvat de versiunile vechi
   const prog = () => Math.min(1, sec / GROW_SECONDS);
 
   // Pe pagina de căutare harta acoperă tot ecranul: doar adunăm timpul, nu desenăm
@@ -33,11 +32,9 @@
   setInterval(() => {
     if (document.hidden) return;
     sec += 1;
-    if (sec % 5 === 0) localStorage.setItem(KEY, String(sec));
     applyBg();
     updateLabel();
   }, 1000);
-  window.addEventListener('pagehide', () => localStorage.setItem(KEY, String(sec)));
 
   // ---------- Elemente ----------
   let canvas, ctx, can, label, W = 0, H = 0, dpr = 1;
@@ -80,7 +77,6 @@
     can.addEventListener('click', () => {
       rainBoost = 1;
       sec += 10;                       // fiecare udare grăbește creșterea
-      localStorage.setItem(KEY, String(sec));
       applyBg(); updateLabel();
       can.classList.remove('pour'); void can.offsetWidth; can.classList.add('pour');
     });
