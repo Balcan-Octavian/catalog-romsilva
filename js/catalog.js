@@ -316,9 +316,9 @@
       map.addLayer({
         id: 'clusters', type: 'circle', source: 'partizi', filter: ['has', 'point_count'],
         paint: {
-          'circle-color': ['step', ['get', 'point_count'], '#8FA672', 50, '#6E8A4A', 300, '#4F6F3A', 1500, '#3F5E2C'],
+          'circle-color': ['step', ['get', 'point_count'], '#7fbf8e', 50, '#3f9a5c', 300, '#245e3b', 1500, '#12321f'],
           'circle-radius': ['step', ['get', 'point_count'], 15, 50, 20, 300, 26, 1500, 32],
-          'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(244,245,232,.9)',
+          'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(255,255,255,.8)',
         },
       });
       map.addLayer({
@@ -329,17 +329,17 @@
       map.addLayer({
         id: 'puncte', type: 'circle', source: 'partizi', filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': ['case', ['==', ['get', 'tip_vanzare'], 'fasonat'], '#B5532E', '#3F5E2C'],
+          'circle-color': ['case', ['==', ['get', 'tip_vanzare'], 'fasonat'], '#a0662d', '#2f7a4b'],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 5, 12, 8],
-          'circle-stroke-width': 2, 'circle-stroke-color': '#F4F5E8',
+          'circle-stroke-width': 2, 'circle-stroke-color': '#fff',
         },
       });
       // Strat separat pentru favorite (inel galben)
       map.addSource('fav', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'fav', type: 'circle', source: 'fav', paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': '#D9A441' } });
+      map.addLayer({ id: 'fav', type: 'circle', source: 'fav', paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': '#f0b429' } });
       // Punctul evidențiat (hover din listă / selecție)
       map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(181,83,46,.25)', 'circle-stroke-width': 3, 'circle-stroke-color': '#26291C' } });
+      map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(240,180,41,.35)', 'circle-stroke-width': 3, 'circle-stroke-color': '#12321f' } });
       // Cercul „în jurul tău"
       map.addSource('raza', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'raza-f', type: 'fill', source: 'raza', paint: { 'fill-color': '#1a73e8', 'fill-opacity': 0.06 } }, 'clusters');
@@ -565,26 +565,14 @@
   $('f-cauta').addEventListener('input', refreshSoon);
   $('f-sort').addEventListener('change', () => { readForm(); writeUrl(); state.reqId++; loadList(); });
   $('f-bbox').addEventListener('change', (e) => { state.doarHarta = e.target.checked; writeUrl(); loadList(); });
-  // Pe telefon filtrele se deschid ca o foaie de jos, cu fundal întunecat în spate
-  function setFilters(open) {
-    $('filters').classList.toggle('open', open);
+  $('filters-btn').addEventListener('click', () => {
+    const open = $('filters').classList.toggle('open');
     $('filters-btn').setAttribute('aria-expanded', open);
-    let bd = document.querySelector('.sheet-backdrop');
-    const mobile = matchMedia('(max-width: 760px)').matches;
-    if (open && mobile && !bd) {
-      bd = document.createElement('div');
-      bd.className = 'sheet-backdrop';
-      bd.addEventListener('click', () => setFilters(false));
-      document.body.appendChild(bd);
-      $('f-directie').focus();
-    }
-    if (!open && bd) bd.remove();
-  }
-  $('filters-btn').addEventListener('click', () => setFilters(!$('filters').classList.contains('open')));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('filters').classList.contains('open')) setFilters(false); });
+  });
   $('apply-btn').addEventListener('click', () => {
     readForm(); refresh();
-    setFilters(false);
+    $('filters').classList.remove('open');
+    $('filters-btn').setAttribute('aria-expanded', 'false');
   });
   $('reset-btn').addEventListener('click', () => { state.filtre = {}; state.sort = ''; fillForm(); refresh(); });
 
