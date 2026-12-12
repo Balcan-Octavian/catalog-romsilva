@@ -839,3 +839,5 @@ input.invalid { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(-
 .no-motion .reveal-item, .no-motion [data-reveal-words] .word, .no-motion .pop, .no-motion .pop-in, .no-motion .shake { animation: none !important; }
 .hero-split > * { min-width: 0; }
 .quick-search input { min-width: 0; flex: 1 1 auto; }
+/* Iarba din grădină rămâne în fundal, discretă, ca textul să se citească */
+.garden-canvas { opacity: .35; }
