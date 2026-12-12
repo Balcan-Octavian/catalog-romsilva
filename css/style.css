@@ -551,3 +551,18 @@ input.invalid { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
 }
+
+/* ============ Aliniere: cifre și bare ============ */
+/* Cifrele au toate aceeași lățime, ca valorile din coloane să stea una sub alta */
+table.data td.n, .kpi .v, .stat .v, .insight .v, .lot-nums, .meter-v, .compare-table td, #results-count, .badge, .fav-badge { font-variant-numeric: tabular-nums; }
+table.data td { vertical-align: middle; }
+table.data th { vertical-align: bottom; }
+/* Bara „Ajuns în catalog": bara are lățime fixă, procentul are o coloană fixă aliniată la dreapta */
+.meter { display: inline-grid; grid-template-columns: 64px 4.6em; gap: 8px; align-items: center; justify-content: end; }
+.meter .bar { width: 64px; }
+.meter-v { text-align: right; }
+.meter.over .bar > span { background: var(--wood); }
+.meter.over .meter-v { color: var(--wood); font-weight: 700; }
+@media (max-width: 600px) { .meter { grid-template-columns: 44px 4.4em; gap: 6px; } .meter .bar { width: 44px; } }
+/* Numele direcției nu se rupe pe două rânduri (tabelul derulează orizontal pe telefon) */
+table.sortable td:first-child { white-space: nowrap; }

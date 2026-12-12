@@ -124,12 +124,12 @@
         'Consultă documentele licitației.</p></div>';
     }
     const total = p.specii.reduce((a, s) => a + (s.volum_marcat_mc || 0), 0);
-    return '<div class="table-wrap"><table class="data"><thead><tr><th>Specie</th><th class="n">Arbori</th><th class="n">Volum</th><th>Pondere</th></tr></thead><tbody>' +
+    return '<div class="table-wrap"><table class="data"><thead><tr><th>Specie</th><th class="n">Arbori</th><th class="n">Volum</th><th class="n">Pondere</th></tr></thead><tbody>' +
       p.specii.map((s) => {
         const pct = total ? (s.volum_marcat_mc / total) * 100 : 0;
         return '<tr><td><b>' + esc(s.specie) + '</b><div class="small muted">' + esc(s.grupa_specie === 'RASINOASE' ? 'rășinoase' : s.grupa_specie === 'FOIOASE' ? 'foioase' : '') + '</div></td>' +
           '<td class="n">' + fmt.num(s.nr_arbori) + '</td><td class="n">' + fmt.mc(s.volum_marcat_mc) + '</td>' +
-          '<td style="min-width:90px"><div class="bar"><span style="width:' + pct.toFixed(0) + '%"></span></div><span class="small muted">' + fmt.pct(pct) + '</span></td></tr>';
+          '<td class="n"><div class="meter"><div class="bar"><span style="width:' + pct.toFixed(0) + '%"></span></div><span class="meter-v">' + fmt.pct(pct) + '</span></div></td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<p class="small muted">Volum marcat în APV-ul legat. Sortimente: lemn gros = G1+G2+G3, mijlociu = M1+M2+M3.</p>' +
       '<div class="table-wrap"><table class="data"><thead><tr><th>Specie</th><th class="n">Gros</th><th class="n">Mijlociu</th><th class="n">Subțire</th><th class="n">Foc</th></tr></thead><tbody>' +

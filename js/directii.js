@@ -73,7 +73,9 @@
     { k: 'pret', l: 'Preț mediu', n: true, f: (r) => fmt.pret(r.pret) },
     { k: 'disponibil', l: 'Disponibil', n: true, f: (r) => fmt.mc(r.disponibil) },
     { k: 'acoperire', l: 'Ajuns în catalog', n: true, f: (r) => r.acoperire === null ? '–' :
-      '<div style="display:flex;gap:6px;align-items:center;justify-content:flex-end"><div class="bar" style="width:60px"><span style="width:' + Math.min(100, r.acoperire).toFixed(0) + '%"></span></div>' + fmt.pct(r.acoperire) + '</div>' },
+      // Bara și procentul stau în coloane fixe, ca toate barele să înceapă în același loc.
+      // Peste 100% (mai mult în catalog decât „disponibil"), bara e plină și colorată diferit.
+      '<div class="meter' + (r.acoperire > 100 ? ' over' : '') + '"' + (r.acoperire > 100 ? ' title="Peste volumul raportat ca disponibil"' : '') + '><div class="bar"><span style="width:' + Math.min(100, r.acoperire).toFixed(0) + '%"></span></div><span class="meter-v">' + fmt.pct(r.acoperire) + '</span></div>' },
   ];
 
   function renderTable() {
