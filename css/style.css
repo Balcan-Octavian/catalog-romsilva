@@ -566,3 +566,6 @@ table.data th { vertical-align: bottom; }
 @media (max-width: 600px) { .meter { grid-template-columns: 44px 4.4em; gap: 6px; } .meter .bar { width: 44px; } }
 /* Numele direcției nu se rupe pe două rânduri (tabelul derulează orizontal pe telefon) */
 table.sortable td:first-child { white-space: nowrap; }
+/* Bannerul „lângă mine": butonul și alegerea manuală a zonei */
+.near-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.near-actions select { min-height: 34px; border-radius: 8px; border: 1px solid var(--line); padding: 0 8px; max-width: 100%; background: #fff; }
