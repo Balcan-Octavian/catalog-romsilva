@@ -447,3 +447,24 @@ body { transition: background-color 1s linear; }
 .kpis { margin-top: 20px; position: relative; z-index: 2; }
 .kpi { background: #fff; border: 1px solid var(--line); }
 .kpi .v { color: var(--green-900); }
+
+/* ============ Donații ============ */
+.hero-split { display: grid; grid-template-columns: 1fr 340px; gap: 32px; align-items: center; }
+.donate-cta {
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); border-radius: 16px;
+  padding: 20px; backdrop-filter: blur(4px); color: #fff;
+}
+.donate-cta h2 { font-size: 1.25rem; margin-bottom: 8px; }
+.donate-cta p { font-size: .95rem; color: #d5e8dc; margin: 0 0 14px; }
+.donate-cta .btn { width: 100%; }
+.donate-icon { font-size: 2rem; margin-bottom: 6px; animation: heartbeat 2.4s ease-in-out infinite; display: inline-block; }
+@keyframes heartbeat { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.12); } 20% { transform: scale(1); } }
+.donate-more { display: block; text-align: center; margin-top: 10px; color: #fff; font-size: .9rem; }
+@media (max-width: 900px) { .hero-split { grid-template-columns: 1fr; gap: 20px; } }
+.hero-donate { background: linear-gradient(135deg, #0f2a1a, #2f7a4b); }
+.effects { padding-left: 0; list-style: none; }
+.effects li { margin-bottom: 10px; }
+.donate-card { display: flex; flex-direction: column; }
+.donate-card p { flex: 1; }
+@media (max-width: 760px) { .nav-links a { font-size: .66rem; } }
+@media (max-width: 760px) { .hero h1 { padding-right: 60px; } }

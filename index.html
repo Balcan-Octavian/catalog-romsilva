@@ -7,13 +7,14 @@
   <meta name="description" content="Găsește, compară și urmărește partizile de lemn scoase la vânzare de Romsilva în 2026.">
   <meta name="theme-color" content="#12321f">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪵</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <nav id="nav" aria-label="Navigație principală"></nav>
 
   <header class="hero">
-    <div class="hero-inner">
+    <div class="hero-inner hero-split">
+      <div class="hero-main">
       <h1>Găsește lemnul potrivit în catalogul Romsilva 2026</h1>
       <p>Romsilva scoate la licitație în fiecare an mii de <strong>partizi</strong> de lemn. Informațiile sunt împrăștiate în tabele și PDF-uri,
         iar un cumpărător pierde ore ca să afle ce e aproape de el, la ce preț și dacă se poate tăia. Aici le găsești pe hartă, le filtrezi în câteva secunde,
@@ -28,6 +29,16 @@
         <a class="btn btn-outline" href="directii.html">📊 Unde e cel mai mult lemn?</a>
         <a class="btn btn-outline" href="catalog.html?langa=1" id="near-btn">📍 Partizi lângă mine</a>
       </div>
+      </div>
+
+      <!-- Secțiunea de donații (dreapta, pe desktop) -->
+      <aside class="donate-cta" aria-labelledby="donate-title">
+        <div class="donate-icon" aria-hidden="true">🌳💚</div>
+        <h2 id="donate-title">Donează împotriva defrișărilor ilegale</h2>
+        <p>Aproximativ <b>11 milioane m³</b> de lemn dispar în fiecare an din pădurile României fără acte. Află cum afectează asta natura și cum poți ajuta.</p>
+        <a class="btn" href="defrisari.html#doneaza">💚 Vreau să ajut</a>
+        <a class="donate-more" href="defrisari.html">Despre defrișările ilegale →</a>
+      </aside>
     </div>
   </header>
 
@@ -81,11 +92,11 @@
 
   <footer class="site">ZebraHack 4.0 · Tema E „Lemn de vânzare" · date: Romsilva, MMAP, prin API-ul ZebraHack</footer>
 
-  <script src="js/config.js?v=5"></script>
-  <script src="js/api.js?v=5"></script>
-  <script src="js/common.js?v=5"></script>
-  <script src="js/fx.js?v=5"></script>
-  <script src="js/garden.js?v=5"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/api.js?v=6"></script>
+  <script src="js/common.js?v=6"></script>
+  <script src="js/fx.js?v=6"></script>
+  <script src="js/garden.js?v=6"></script>
   <script>
     // Cifre-cheie pe pagina de start, din /partizi/fatete
     (async function () {

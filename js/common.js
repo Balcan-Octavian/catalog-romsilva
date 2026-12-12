@@ -195,6 +195,7 @@
     { href: 'catalog.html', label: 'Caută', icon: '🔎' },
     { href: 'directii.html', label: 'Pe direcții', icon: '📊' },
     { href: 'favorite.html', label: 'Favorite', icon: '★', badge: true },
+    { href: 'defrisari.html', label: 'Pădurea', icon: '💚' },
   ];
 
   function renderNav() {
