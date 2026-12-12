@@ -1,0 +1,515 @@
+// Pagina de căutare: filtre + listă + hartă, sincronizate.
+//
+// Fluxul:
+//   1. Citim filtrele din URL (ca un link cu filtre să poată fi trimis altcuiva).
+//   2. La orice schimbare de filtru: actualizăm URL-ul, cerem lista (/partizi)
+//      și punctele pentru hartă (/partizi/geo) cu ACELEAȘI filtre.
+//   3. Harta grupează punctele (clustering MapLibre), lista e paginată cu cursor.
+//   4. Hover pe un rând din listă evidențiază punctul pe hartă; click pe un punct
+//      evidențiază rândul din listă.
+(function () {
+  const { fmt, esc, Store, UI, tipCod, tipLabel, zonaLabel, coordValide, distantaKm, difPret, difBadge } = App;
+
+  // Filtrele trimise la API (numele sunt exact cele din documentația API-ului)
+  const FILTRE = ['cauta', 'directie', 'ocol', 'specie', 'tip_vanzare', 'in_zona', 'volum_min', 'volum_max', 'pret_min', 'pret_max', 'servitute'];
+  const ETICHETE = {
+    cauta: 'Căutare', directie: 'DS', ocol: 'Ocol', specie: 'Specie', tip_vanzare: 'Mod', in_zona: 'Zonă',
+    volum_min: 'Volum ≥', volum_max: 'Volum ≤', pret_min: 'Preț ≥', pret_max: 'Preț ≤', servitute: 'Servitute',
+  };
+
+  const state = {
+    filtre: {},        // filtrele active
+    sort: '',
+    doarHarta: false,  // lista arată doar ce e în zona vizibilă a hărții
+    cursor: null,      // cursorul pentru „Încarcă mai multe"
+    items: [],         // partizile afișate în listă
+    total: 0,
+    geoCount: 0,       // câte partizi au coordonate valide (sunt pe hartă)
+    eu: null,          // poziția utilizatorului [lon, lat], dacă a permis
+    medii: { directie: {}, specie: {} },
+    reqId: 0,          // ignorăm răspunsurile vechi dacă filtrele s-au schimbat între timp
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const listEl = $('list');
+
+  // ---------- URL <-> filtre ----------
+  function readUrl() {
+    const p = new URLSearchParams(location.search);
+    FILTRE.forEach((k) => { if (p.get(k)) state.filtre[k] = p.get(k); });
+    state.sort = p.get('sort') || '';
+    state.doarHarta = p.get('zona') === '1';
+    return p;
+  }
+  function writeUrl() {
+    const p = new URLSearchParams();
+    FILTRE.forEach((k) => { if (state.filtre[k]) p.set(k, state.filtre[k]); });
+    if (state.sort) p.set('sort', state.sort);
+    if (state.doarHarta) p.set('zona', '1');
+    const s = p.toString();
+    history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+  }
+
+  // ---------- Formular <-> filtre ----------
+  function fillForm() {
+    ['cauta', 'directie', 'ocol', 'specie', 'in_zona', 'volum_min', 'volum_max', 'pret_min', 'pret_max'].forEach((k) => {
+      $('f-' + k).value = state.filtre[k] || '';
+    });
+    $('f-servitute').checked = state.filtre.servitute === 'false';
+    document.querySelectorAll('#f-tip_vanzare button').forEach((b) => b.classList.toggle('on', b.dataset.v === (state.filtre.tip_vanzare || '')));
+    $('f-sort').value = state.sort;
+    $('f-bbox').checked = state.doarHarta;
+  }
+  function readForm() {
+    const f = {};
+    ['cauta', 'directie', 'ocol', 'specie', 'in_zona', 'volum_min', 'volum_max', 'pret_min', 'pret_max'].forEach((k) => {
+      const v = $('f-' + k).value.trim();
+      if (v) f[k] = v;
+    });
+    if ($('f-servitute').checked) f.servitute = 'false';
+    const on = document.querySelector('#f-tip_vanzare button.on');
+    if (on && on.dataset.v) f.tip_vanzare = on.dataset.v;
+    state.filtre = f;
+    state.sort = $('f-sort').value;
+  }
+
+  // Chip-uri pentru filtrele active (cu × ca să le scoți rapid)
+  function renderActive() {
+    const box = $('active-filters');
+    const keys = Object.keys(state.filtre);
+    const n = keys.filter((k) => k !== 'cauta').length;
+    $('filters-count').hidden = !n;
+    $('filters-count').textContent = n;
+    box.innerHTML = keys.map((k) => {
+      let v = state.filtre[k];
+      if (k === 'tip_vanzare') v = tipLabel(v);
+      if (k === 'in_zona') v = v === 'niciuna' ? 'în afara zonelor protejate' : v === 'oricare' ? 'orice zonă protejată' : zonaLabel(v);
+      if (k === 'servitute') v = 'fără';
+      if (k.startsWith('pret')) v += ' lei/m³';
+      if (k.startsWith('volum')) v += ' m³';
+      return '<button type="button" class="chip" data-k="' + k + '" aria-label="Scoate filtrul ' + esc(ETICHETE[k]) + '">' +
+        esc(ETICHETE[k]) + ': ' + esc(v) + ' ✕</button>';
+    }).join('') + (keys.length > 1 ? '<button type="button" class="chip chip-neutral" data-k="*">Șterge tot</button>' : '');
+  }
+  $('active-filters').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-k]');
+    if (!b) return;
+    if (b.dataset.k === '*') state.filtre = {};
+    else delete state.filtre[b.dataset.k];
+    fillForm();
+    refresh();
+  });
+
+  // ---------- Filtre: valori posibile (din /partizi/fatete) ----------
+  async function loadFatete() {
+    try {
+      const f = await API.fatete();
+      const opt = (arr, sel) => arr.map((o) => '<option value="' + esc(o.cod) + '">' + esc(o.eticheta || o.cod) + ' (' + fmt.num(o.n) + ')</option>').join('');
+      $('f-directie').insertAdjacentHTML('beforeend', opt([...f.directie].sort((a, b) => (a.eticheta || a.cod).localeCompare(b.eticheta || b.cod, 'ro'))));
+      $('f-specie').insertAdjacentHTML('beforeend', opt(f.specie));
+      $('ocoale').innerHTML = f.ocol.map((o) => '<option value="' + esc(o.cod) + '">').join('');
+      if (f.pret_max) $('f-pret_max').placeholder = 'max ' + fmt.num(f.pret_max);
+      if (f.volum_max) $('f-volum_max').placeholder = 'max ' + fmt.num(f.volum_max);
+      fillForm(); // re-selectăm valorile din URL acum că opțiunile există
+    } catch (e) {
+      // Fără fațete filtrele text/număr tot funcționează
+      console.warn('fatete', e);
+    }
+  }
+
+  // ---------- Lista ----------
+  function lotHtml(p) {
+    const tip = tipCod(p.tip_vanzare);
+    const zone = (p.zone_protejate && p.zone_protejate.straturi) || [];
+    const fav = Store.isFav(p.id), cmp = Store.inCompare(p.id);
+    const dist = state.eu && coordValide(p.punct) ? distantaKm(state.eu, p.punct) : null;
+    const medie = state.medii.directie[p.directie];
+    const valoare = p.volum_mc && p.pret_lei_mc ? p.volum_mc * p.pret_lei_mc : null;
+    return '<article class="lot" data-id="' + esc(p.id) + '" tabindex="0">' +
+      '<div>' +
+        '<div class="lot-title"><a href="partida.html?id=' + encodeURIComponent(p.id) + '">' + esc(p.ocol || 'Ocol necunoscut') + ' · ' + esc(p.cod) + '</a></div>' +
+        '<div class="lot-sub">DS ' + esc(p.directie || '–') + (p.judet ? ' · jud. ' + esc(p.judet) : '') + (dist !== null ? ' · 📍 ' + fmt.km(dist) : '') + '</div>' +
+      '</div>' +
+      '<div class="lot-actions">' +
+        (coordValide(p.punct) ? '<button type="button" class="icon-btn" data-act="map" title="Arată pe hartă" aria-label="Arată pe hartă">📍</button>' : '') +
+        '<button type="button" class="icon-btn' + (cmp ? ' on' : '') + '" data-act="cmp" title="Compară" aria-label="Adaugă la comparație" aria-pressed="' + cmp + '">⚖︎</button>' +
+        '<button type="button" class="icon-btn' + (fav ? ' on' : '') + '" data-act="fav" title="Favorită" aria-label="Salvează la favorite" aria-pressed="' + fav + '">' + (fav ? '★' : '☆') + '</button>' +
+      '</div>' +
+      '<div class="lot-nums">' +
+        '<span><b>' + fmt.mc(p.volum_mc) + '</b></span>' +
+        '<span><b>' + fmt.pret(p.pret_lei_mc) + '</b></span>' +
+        (valoare ? '<span class="muted">≈ ' + fmt.lei(valoare) + '</span>' : '') +
+      '</div>' +
+      '<div class="lot-tags">' +
+        '<span class="chip ' + (tip === 'fasonat' ? 'chip-wood' : '') + '">' + esc(tipLabel(p.tip_vanzare)) + '</span>' +
+        (p.specie_principala ? '<span class="chip">' + esc(p.specie_principala) + '</span>' : '<span class="chip chip-unknown">specie necunoscută</span>') +
+        difBadge(difPret(p.pret_lei_mc, medie), 'DS') +
+        (zone.length ? '<span class="chip chip-warn" title="' + esc(zone.map(zonaLabel).join(', ')) + '">⚠ ' + esc(zone.map(zonaLabel).join(', ')) + '</span>' : '') +
+        (p.necesita_servitute ? '<span class="chip chip-neutral">necesită servitute</span>' : '') +
+        (!coordValide(p.punct) ? '<span class="chip chip-neutral" title="Coordonatele lipsesc sau sunt în afara României">fără locație pe hartă</span>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderList(append) {
+    if (!state.items.length) {
+      UI.empty(listEl, 'Nicio partidă nu corespunde filtrelor', 'Încearcă să lărgești intervalul de preț sau volum, ori să scoți un filtru.',
+        '<button class="btn" type="button" id="empty-reset">Resetează filtrele</button>');
+      const b = $('empty-reset');
+      if (b) b.addEventListener('click', () => { state.filtre = {}; state.doarHarta = false; fillForm(); refresh(); });
+      return;
+    }
+    const html = state.items.map(lotHtml).join('') +
+      (state.cursor ? '<button type="button" class="btn btn-outline load-more" id="more-btn">Încarcă mai multe (' + fmt.num(state.total - state.items.length) + ' rămase)</button>' : '');
+    listEl.innerHTML = html;
+    if (!append) listEl.scrollTop = 0;
+  }
+
+  // Click-uri în listă (delegare de evenimente)
+  listEl.addEventListener('click', (e) => {
+    const more = e.target.closest('#more-btn');
+    if (more) { loadMore(more); return; }
+    const card = e.target.closest('.lot');
+    if (!card) return;
+    const p = state.items.find((x) => x.id === card.dataset.id);
+    const act = e.target.closest('[data-act]');
+    if (act) {
+      e.preventDefault();
+      if (act.dataset.act === 'fav') Store.toggleFav(p);
+      if (act.dataset.act === 'cmp') Store.toggleCompare(p);
+      if (act.dataset.act === 'map') { showOnMap(p); }
+      return;
+    }
+    if (e.target.closest('a')) return; // link-ul din titlu
+    location.href = 'partida.html?id=' + encodeURIComponent(p.id);
+  });
+  listEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.classList.contains('lot')) location.href = 'partida.html?id=' + encodeURIComponent(e.target.dataset.id);
+  });
+  // Hover pe listă -> evidențiere pe hartă
+  listEl.addEventListener('mouseover', (e) => {
+    const card = e.target.closest('.lot');
+    if (!card) return;
+    const p = state.items.find((x) => x.id === card.dataset.id);
+    highlight(p && coordValide(p.punct) ? p.punct : null);
+  });
+  listEl.addEventListener('mouseleave', () => highlight(null));
+
+  // Când se schimbă favoritele (și din alt tab), redesenăm butoanele
+  document.addEventListener('store-change', () => {
+    listEl.querySelectorAll('.lot').forEach((card) => {
+      const id = card.dataset.id;
+      const fav = Store.isFav(id), cmp = Store.inCompare(id);
+      const fb = card.querySelector('[data-act=fav]'), cb = card.querySelector('[data-act=cmp]');
+      if (fb) { fb.classList.toggle('on', fav); fb.textContent = fav ? '★' : '☆'; fb.setAttribute('aria-pressed', fav); }
+      if (cb) { cb.classList.toggle('on', cmp); cb.setAttribute('aria-pressed', cmp); }
+    });
+    updateFavLayer();
+  });
+
+  function listParams() {
+    const p = Object.assign({}, state.filtre, { limita: CONFIG.PAGE_SIZE });
+    if (state.sort) p.sort = state.sort;
+    if (state.doarHarta && map) {
+      const b = map.getBounds();
+      p.bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((x) => x.toFixed(4)).join(',');
+    }
+    return p;
+  }
+
+  async function loadList() {
+    const id = ++state.reqId;
+    UI.loading(listEl, 'Caut partizile…');
+    $('results-count').textContent = 'Se încarcă…';
+    try {
+      const res = await API.partizi(listParams());
+      if (id !== state.reqId) return; // între timp s-au schimbat filtrele
+      state.items = res.date;
+      state.cursor = res.pagina.urmator;
+      state.total = res.pagina.total;
+      renderCount();
+      renderList(false);
+    } catch (err) {
+      if (id !== state.reqId) return;
+      $('results-count').textContent = 'Eroare';
+      UI.error(listEl, err, loadList);
+    }
+  }
+
+  async function loadMore(btn) {
+    btn.disabled = true;
+    btn.textContent = 'Se încarcă…';
+    try {
+      const res = await API.partizi(Object.assign(listParams(), { cursor: state.cursor }));
+      state.items = state.items.concat(res.date);
+      state.cursor = res.pagina.urmator;
+      const top = listEl.scrollTop;
+      renderList(true);
+      listEl.scrollTop = top;
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Nu s-a putut încărca. Încearcă din nou';
+    }
+  }
+
+  function renderCount() {
+    $('results-count').innerHTML = '<strong>' + fmt.num(state.total) + '</strong> partizi' + (state.doarHarta ? ' în zona hărții' : '');
+  }
+
+  // ---------- Harta ----------
+  let map = null, popup = null, mapReady = false, pendingGeo = null;
+
+  function initMap() {
+    if (!window.maplibregl) {
+      $('map-overlay').innerHTML = '<b>Harta nu s-a putut încărca.</b> Lista funcționează în continuare.';
+      return;
+    }
+    map = new maplibregl.Map({
+      container: 'map',
+      style: CONFIG.MAP_STYLE,
+      center: CONFIG.MAP_CENTER,
+      zoom: CONFIG.MAP_ZOOM,
+      attributionControl: { compact: true },
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    const geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false });
+    map.addControl(geo, 'top-right');
+    geo.on('geolocate', (e) => setEu([e.coords.longitude, e.coords.latitude]));
+
+    map.on('load', () => {
+      // Sursa cu toate punctele filtrate, grupate în clustere
+      map.addSource('partizi', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+        cluster: true,
+        clusterMaxZoom: 11,
+        clusterRadius: 48,
+        clusterProperties: { volum: ['+', ['coalesce', ['get', 'volum_mc'], 0]] },
+      });
+      map.addLayer({
+        id: 'clusters', type: 'circle', source: 'partizi', filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': ['step', ['get', 'point_count'], '#7fbf8e', 50, '#3f9a5c', 300, '#245e3b', 1500, '#12321f'],
+          'circle-radius': ['step', ['get', 'point_count'], 15, 50, 20, 300, 26, 1500, 32],
+          'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(255,255,255,.8)',
+        },
+      });
+      map.addLayer({
+        id: 'cluster-count', type: 'symbol', source: 'partizi', filter: ['has', 'point_count'],
+        layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Bold'] },
+        paint: { 'text-color': '#fff' },
+      });
+      map.addLayer({
+        id: 'puncte', type: 'circle', source: 'partizi', filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': ['case', ['==', ['get', 'tip_vanzare'], 'fasonat'], '#a0662d', '#2f7a4b'],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 5, 12, 8],
+          'circle-stroke-width': 2, 'circle-stroke-color': '#fff',
+        },
+      });
+      // Strat separat pentru favorite (inel galben)
+      map.addSource('fav', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'fav', type: 'circle', source: 'fav', paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': '#f0b429' } });
+      // Punctul evidențiat (hover din listă / selecție)
+      map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(240,180,41,.35)', 'circle-stroke-width': 3, 'circle-stroke-color': '#12321f' } });
+      // Poziția utilizatorului
+      map.addSource('eu', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: 'eu', type: 'circle', source: 'eu', paint: { 'circle-radius': 7, 'circle-color': '#1a73e8', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
+
+      // Click pe cluster -> zoom
+      map.on('click', 'clusters', async (e) => {
+        const f = e.features[0];
+        const zoom = await map.getSource('partizi').getClusterExpansionZoom(f.properties.cluster_id);
+        map.easeTo({ center: f.geometry.coordinates, zoom });
+      });
+      // Click pe punct -> popup + evidențiere în listă
+      map.on('click', 'puncte', (e) => openPopup(e.features[0].properties, e.features[0].geometry.coordinates));
+      ['clusters', 'puncte'].forEach((l) => {
+        map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
+      });
+      // Lista „doar zona vizibilă" se reîncarcă la mutarea hărții
+      map.on('moveend', debounce(() => { if (state.doarHarta) loadList(); }, 350));
+
+      mapReady = true;
+      if (pendingGeo) { setGeo(pendingGeo); pendingGeo = null; }
+      updateFavLayer();
+      if (state.eu) setEu(state.eu);
+    });
+    map.on('error', (e) => console.warn('map', e && e.error));
+  }
+
+  function openPopup(p, coords) {
+    if (!map) return;
+    if (popup) popup.remove();
+    const fav = Store.isFav(p.id);
+    const html = '<div class="popup-title">' + esc(p.ocol || '–') + ' · ' + esc(p.cod) + '</div>' +
+      '<div class="small muted">DS ' + esc(p.directie || '–') + '</div>' +
+      '<div>' + fmt.mc(p.volum_mc) + ' · <b>' + fmt.pret(p.pret_lei_mc) + '</b></div>' +
+      '<div class="small">' + esc(tipLabel(p.tip_vanzare)) + ' · ' + (p.specie_principala ? esc(p.specie_principala) : '<i>specie necunoscută</i>') + '</div>' +
+      '<div class="popup-actions"><a class="btn btn-sm" href="partida.html?id=' + encodeURIComponent(p.id) + '">Detalii</a>' +
+      '<button type="button" class="btn btn-sm btn-outline" id="pop-fav">' + (fav ? '★ Salvată' : '☆ Salvează') + '</button></div>';
+    popup = new maplibregl.Popup({ offset: 12, maxWidth: '280px' }).setLngLat(coords).setHTML(html).addTo(map);
+    const btn = popup.getElement().querySelector('#pop-fav');
+    btn.addEventListener('click', () => {
+      // GeoJSON aduce zone_protejate ca text JSON în proprietăți -> îl refacem
+      const obj = Object.assign({}, p, { punct: coords, zone_protejate: parseArr(p.zone_protejate) });
+      const now = Store.toggleFav(obj);
+      btn.textContent = now ? '★ Salvată' : '☆ Salvează';
+    });
+    // Evidențiere în listă
+    listEl.querySelectorAll('.lot.hl').forEach((x) => x.classList.remove('hl'));
+    const card = listEl.querySelector('.lot[data-id="' + CSS.escape(p.id) + '"]');
+    if (card) { card.classList.add('hl'); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    highlight(coords);
+  }
+
+  function parseArr(v) {
+    if (Array.isArray(v)) return v;
+    try { return JSON.parse(v) || []; } catch (e) { return []; }
+  }
+
+  function highlight(coords) {
+    if (!mapReady) return;
+    map.getSource('sel').setData({ type: 'FeatureCollection', features: coords ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: coords }, properties: {} }] : [] });
+  }
+
+  function showOnMap(p) {
+    if (!map || !coordValide(p.punct)) return;
+    setView('map');
+    map.resize();
+    map.flyTo({ center: p.punct, zoom: Math.max(map.getZoom(), 12) });
+    map.once('moveend', () => openPopup(Object.assign({}, p, { tip_vanzare: tipCod(p.tip_vanzare) }), p.punct));
+  }
+
+  function updateFavLayer() {
+    if (!mapReady) return;
+    const feats = Store.favorite().filter((f) => coordValide(f.punct)).map((f) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: f.punct }, properties: { id: f.id } }));
+    map.getSource('fav').setData({ type: 'FeatureCollection', features: feats });
+  }
+
+  // Transformă orice geometrie (Point / MultiPolygon) într-un punct
+  function toPoint(g) {
+    if (!g) return null;
+    if (g.type === 'Point') return g.coordinates;
+    if (g.type === 'MultiPolygon' || g.type === 'Polygon') {
+      const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0];
+      let x = 0, y = 0;
+      ring.forEach((c) => { x += c[0]; y += c[1]; });
+      return [x / ring.length, y / ring.length];
+    }
+    return null;
+  }
+
+  function setGeo(fc) {
+    if (!mapReady) { pendingGeo = fc; return; }
+    map.getSource('partizi').setData(fc);
+  }
+
+  async function loadGeo() {
+    const id = state.reqId;
+    $('map-loading').classList.add('show');
+    try {
+      const fc = await API.geo(state.filtre);
+      if (id !== state.reqId) return;
+      // Păstrăm doar punctele cu coordonate valide
+      const features = [];
+      fc.features.forEach((f) => {
+        const pt = toPoint(f.geometry);
+        if (coordValide(pt)) features.push({ type: 'Feature', id: f.id, geometry: { type: 'Point', coordinates: pt }, properties: f.properties });
+      });
+      state.geoCount = features.length;
+      setGeo({ type: 'FeatureCollection', features });
+      $('map-count').innerHTML = '<b>' + fmt.num(features.length) + '</b> partizi pe hartă';
+      const fara = fc.features.length - features.length;
+      const note = $('no-geo-note');
+      note.hidden = !fara;
+      note.textContent = fara ? fmt.num(fara) + ' partizi au coordonate lipsă sau greșite: apar doar în listă, nu pe hartă.' : '';
+    } catch (err) {
+      $('map-count').textContent = 'Harta nu a putut încărca punctele: ' + err.message;
+    } finally {
+      $('map-loading').classList.remove('show');
+    }
+  }
+
+  // ---------- Poziția utilizatorului („lângă mine") ----------
+  function setEu(pt) {
+    state.eu = pt;
+    if (mapReady) map.getSource('eu').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: pt }, properties: {} }] });
+    if (state.items.length) renderList(true); // afișăm distanțele
+  }
+  function langaMine() {
+    if (!navigator.geolocation) { App.toast('Browserul nu permite localizarea.'); return; }
+    App.toast('Caut poziția ta…');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const pt = [pos.coords.longitude, pos.coords.latitude];
+      setEu(pt);
+      // Arătăm zona din jur (~40 km) și filtrăm lista pe ce se vede
+      state.doarHarta = true;
+      $('f-bbox').checked = true;
+      writeUrl();
+      if (map) map.flyTo({ center: pt, zoom: 9.5 });
+      else loadList();
+    }, () => App.toast('Nu am primit acces la locație.'), { enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  // ---------- Telefon: comutare Listă / Hartă ----------
+  function setView(v) {
+    const isMobile = matchMedia('(max-width: 760px)').matches;
+    if (!isMobile) return;
+    $('catalog').classList.toggle('show-map', v === 'map');
+    document.querySelectorAll('.view-switch button').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+    // Harta începe sub bara de căutare
+    $('catalog').style.setProperty('--side-top', ($('search-form').offsetHeight + $('active-filters').offsetHeight + document.querySelector('.results-head').offsetHeight) + 'px');
+    if (v === 'map' && map) setTimeout(() => map.resize(), 50);
+  }
+  document.querySelectorAll('.view-switch button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+
+  // ---------- Evenimente formular ----------
+  function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+  function refresh() {
+    writeUrl();
+    renderActive();
+    state.reqId++;
+    loadList();
+    loadGeo();
+  }
+  const refreshSoon = debounce(() => { readForm(); refresh(); }, 350);
+
+  // Pe desktop filtrele se aplică instant; pe telefon la fel, dar panoul se poate închide cu „Arată rezultatele"
+  $('filters').addEventListener('input', (e) => { if (e.target.matches('input[type=number], input[type=text]')) refreshSoon(); });
+  $('filters').addEventListener('change', (e) => { if (e.target.matches('select, input[type=checkbox]')) { readForm(); refresh(); } });
+  $('f-tip_vanzare').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    document.querySelectorAll('#f-tip_vanzare button').forEach((x) => x.classList.toggle('on', x === b));
+    readForm(); refresh();
+  });
+  $('f-cauta').addEventListener('input', refreshSoon);
+  $('f-sort').addEventListener('change', () => { readForm(); writeUrl(); state.reqId++; loadList(); });
+  $('f-bbox').addEventListener('change', (e) => { state.doarHarta = e.target.checked; writeUrl(); loadList(); });
+  $('filters-btn').addEventListener('click', () => {
+    const open = $('filters').classList.toggle('open');
+    $('filters-btn').setAttribute('aria-expanded', open);
+  });
+  $('apply-btn').addEventListener('click', () => {
+    readForm(); refresh();
+    $('filters').classList.remove('open');
+    $('filters-btn').setAttribute('aria-expanded', 'false');
+  });
+  $('reset-btn').addEventListener('click', () => { state.filtre = {}; state.sort = ''; fillForm(); refresh(); });
+
+  // ---------- Pornire ----------
+  const params = readUrl();
+  fillForm();
+  renderActive();
+  // Pe desktop, panoul de filtre e deschis implicit
+  if (matchMedia('(min-width: 761px)').matches) { $('filters').classList.add('open'); $('filters-btn').setAttribute('aria-expanded', 'true'); }
+  initMap();
+  loadFatete();
+  App.medii().then((m) => { state.medii = m; if (state.items.length) renderList(true); });
+  refresh();
+  if (params.get('langa') === '1') langaMine();
+})();

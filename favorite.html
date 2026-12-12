@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Favorite și comparație · Lemn de vânzare</title>
+  <meta name="theme-color" content="#12321f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪵</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav id="nav" aria-label="Navigație principală"></nav>
+  <main class="container">
+    <h1>Favorite și comparație</h1>
+    <p class="muted">Partizile salvate rămân în acest browser. Bifează 2 sau 3 ca să le compari una lângă alta.</p>
+
+    <section id="compare-section" style="margin-top:16px" hidden>
+      <div class="card">
+        <div class="fav-toolbar">
+          <h2 style="margin:0">⚖︎ Comparație</h2>
+          <button class="btn btn-sm btn-outline" type="button" id="dist-btn">📍 Adaugă distanța de mine</button>
+        </div>
+        <div class="table-wrap" id="compare"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </section>
+
+    <section style="margin-top:16px">
+      <div class="fav-toolbar">
+        <h2 style="margin:0" id="fav-title">★ Favorite</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm btn-outline" type="button" id="csv-btn">⬇ Export CSV</button>
+          <button class="btn btn-sm btn-ghost" type="button" id="clear-btn">Golește lista</button>
+        </div>
+      </div>
+      <div id="favs"></div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/favorite.js"></script>
+</body>
+</html>

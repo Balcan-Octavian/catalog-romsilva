@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lemn de vânzare · Catalogul Romsilva 2026</title>
+  <meta name="description" content="Găsește, compară și urmărește partizile de lemn scoase la vânzare de Romsilva în 2026.">
+  <meta name="theme-color" content="#12321f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪵</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav id="nav" aria-label="Navigație principală"></nav>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <h1>Găsește lemnul potrivit în catalogul Romsilva 2026</h1>
+      <p>Romsilva scoate la licitație în fiecare an mii de <strong>partizi</strong> de lemn. Informațiile sunt împrăștiate în tabele și PDF-uri,
+        iar un cumpărător pierde ore ca să afle ce e aproape de el, la ce preț și dacă se poate tăia. Aici le găsești pe hartă, le filtrezi în câteva secunde,
+        le salvezi și le compari.</p>
+      <form class="quick-search" action="catalog.html" role="search">
+        <label for="q" class="sr-only">Caută după ocol sau număr SUMAL</label>
+        <input id="q" name="cauta" type="search" placeholder="Ocol silvic sau număr SUMAL (ex. Vatra Dornei)" autocomplete="off">
+        <button class="btn" type="submit">Caută</button>
+      </form>
+      <div class="hero-actions">
+        <a class="btn" href="catalog.html">🔎 Deschide catalogul</a>
+        <a class="btn btn-outline" href="directii.html">📊 Unde e cel mai mult lemn?</a>
+        <a class="btn btn-outline" href="catalog.html?langa=1" id="near-btn">📍 Partizi lângă mine</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="kpis" id="kpis" aria-live="polite">
+      <div class="kpi skeleton" style="height:78px"></div>
+      <div class="kpi skeleton" style="height:78px"></div>
+      <div class="kpi skeleton" style="height:78px"></div>
+      <div class="kpi skeleton" style="height:78px"></div>
+    </div>
+
+    <section>
+      <h2>Cum funcționează</h2>
+      <div class="steps">
+        <div class="card">
+          <h3><span class="step-n">1</span> Caută și filtrează</h3>
+          <p class="muted">După direcție silvică, ocol, specie, volum, preț pe m³, mod de vânzare sau zonă protejată. Rezultatele apar simultan pe hartă și în listă.</p>
+        </div>
+        <div class="card">
+          <h3><span class="step-n">2</span> Salvează și compară</h3>
+          <p class="muted">Pune partizile interesante la ★ favorite (rămân salvate în browser) și compară 2–3 una lângă alta: preț, volum, specii, restricții, distanță.</p>
+        </div>
+        <div class="card">
+          <h3><span class="step-n">3</span> Alege zona</h3>
+          <p class="muted">Pagina „Pe direcții" arată unde e cel mai mult lemn, la ce preț mediu și cât din lemnul disponibil a ajuns efectiv în catalog.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>De unde vin datele</h2>
+        <p>Datele provin din <strong>catalogul de partizi Romsilva 2026</strong> și din volumul disponibil pe direcții silvice publicat de
+          Ministerul Mediului (MMAP), puse la dispoziție prin API-ul ZebraHack 4.0. Pentru aproximativ jumătate din partizi specia e cunoscută
+          (prin legătura cu actul de punere în valoare, APV); la restul afișăm <em>„specie necunoscută"</em>.</p>
+        <p>Intersecțiile cu zonele protejate (Natura 2000, parcuri, păduri virgine, UNESCO) sunt calculate în avans. Unele partizi au coordonate
+          greșite: le păstrăm în listă, dar nu le punem pe hartă.</p>
+        <p class="muted small">Prețurile sunt prețuri de pornire la licitație, în lei/m³. Aplicația e informativă; verifică întotdeauna documentele oficiale ale licitației.</p>
+      </div>
+      <div class="card">
+        <h2>Câțiva termeni</h2>
+        <dl class="glossary">
+          <dt>Partidă</dt><dd>Un lot de lemn scos la vânzare, cu volum, specie, preț de pornire și ocol silvic.</dd>
+          <dt>Pe picior / fasonat</dt><dd>Pe picior: arborii sunt încă în pădure, cumpărătorul îi taie și îi scoate. Fasonat: lemnul e deja tăiat și pregătit de ridicat.</dd>
+          <dt>Direcție silvică / ocol silvic</dt><dd>Direcția e filiala Romsilva la nivel de județ; ocolul e unitatea care administrează pădurea dintr-o zonă.</dd>
+          <dt>Drept de servitute</dt><dd>Accesul la partidă se face prin terenul altcuiva și necesită acordul acestuia.</dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">ZebraHack 4.0 · Tema E „Lemn de vânzare" · date: Romsilva, MMAP, prin API-ul ZebraHack</footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    // Cifre-cheie pe pagina de start, din /partizi/fatete
+    (async function () {
+      const el = document.getElementById('kpis');
+      const { fmt } = App;
+      try {
+        const [f, disp] = await Promise.all([API.fatete(), API.disponibil().catch(() => null)]);
+        const volCatalog = await API.statistici('tip_vanzare').then((s) => s.date.reduce((a, r) => a + (r.volum_mc || 0), 0)).catch(() => null);
+        const volDisp = disp ? disp.date.reduce((a, r) => a + (r.volum_mc || 0), 0) : null;
+        const kpi = (v, l) => '<div class="kpi"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>';
+        el.innerHTML =
+          kpi(fmt.num(f.total), 'partizi în catalog') +
+          kpi(volCatalog ? (volCatalog >= 1e6 ? fmt.num1(volCatalog / 1e6) + ' mil. m³' : fmt.mc(volCatalog)) : '–', 'volum scos la vânzare') +
+          kpi(fmt.num(f.cu_specii), 'partizi cu specie cunoscută') +
+          kpi(volDisp && volCatalog ? fmt.pct((volCatalog / volDisp) * 100) : fmt.num(f.in_zona_oricare), volDisp && volCatalog ? 'din lemnul disponibil a ajuns în catalog' : 'ating o zonă protejată');
+      } catch (err) {
+        App.UI.error(el, err, () => location.reload());
+        el.style.display = 'block';
+      }
+    })();
+  </script>
+</body>
+</html>

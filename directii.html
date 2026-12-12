@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pe direcții silvice · Lemn de vânzare</title>
+  <meta name="theme-color" content="#12321f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪵</text></svg>">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav id="nav" aria-label="Navigație principală"></nav>
+  <main class="container">
+    <h1>Unde merită să cauți?</h1>
+    <p class="muted">Privire de ansamblu pe direcții silvice: cât lemn e scos la vânzare, la ce preț mediu și cât din volumul disponibil al direcției a ajuns efectiv în catalog. Atinge o direcție ca să vezi partizile ei.</p>
+
+    <div class="insights" id="insights" style="margin-top:16px"></div>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Harta direcțiilor</h2>
+        <p class="small muted">Mărimea cercului = volumul din catalog, culoarea = prețul mediu (verde = ieftin, maro = scump).</p>
+        <div class="dir-map" id="dir-map" role="region" aria-label="Harta direcțiilor silvice"></div>
+      </div>
+      <div class="card">
+        <h2>Clasament</h2>
+        <div class="tabs" id="chart-tabs" role="tablist">
+          <button type="button" class="on" data-m="volum" role="tab" aria-selected="true">Volum în catalog</button>
+          <button type="button" data-m="pret" role="tab" aria-selected="false">Preț mediu</button>
+          <button type="button" data-m="acoperire" role="tab" aria-selected="false">% din disponibil</button>
+        </div>
+        <div class="chart-box"><canvas id="chart" aria-label="Grafic pe direcții silvice"></canvas></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Toate direcțiile</h2>
+      <p class="small muted">Atinge un antet ca să sortezi, un rând ca să deschizi partizile direcției în catalog.</p>
+      <div class="table-wrap" id="table"></div>
+    </section>
+
+    <section class="card">
+      <h2>Prețul mediu pe specii</h2>
+      <p class="small muted">Preț de pornire mediu ponderat cu volumul, doar pentru partizile cu specie cunoscută.</p>
+      <div class="table-wrap" id="species"></div>
+    </section>
+  </main>
+  <footer class="site">„Disponibil" = volumul pe care Romsilva l-a avut de vânzare în 2026 (MMAP). „În catalog" = volumul partizilor oferite la vânzare.</footer>
+
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/directii.js"></script>
+</body>
+</html>
