@@ -127,7 +127,7 @@
     const valoare = p.volum_mc && p.pret_lei_mc ? p.volum_mc * p.pret_lei_mc : null;
     return '<article class="lot" data-id="' + esc(p.id) + '" tabindex="0">' +
       '<div>' +
-        '<div class="lot-title"><a href="partida.html?id=' + encodeURIComponent(p.id) + '">' + esc(p.ocol || 'Ocol necunoscut') + ' · ' + esc(p.cod) + '</a></div>' +
+        '<div class="lot-title"><a href="partida.html?id=' + encodeURIComponent(p.id) + '">' + esc(App.ocol(p.ocol)) + ' · ' + esc(p.cod) + '</a></div>' +
         '<div class="lot-sub">DS ' + esc(p.directie || '–') + (p.judet ? ' · jud. ' + esc(p.judet) : '') + (dist !== null ? ' · 📍 ' + fmt.km(dist) : '') + '</div>' +
       '</div>' +
       '<div class="lot-actions">' +
@@ -344,7 +344,7 @@
     if (!map) return;
     if (popup) popup.remove();
     const fav = Store.isFav(p.id);
-    const html = '<div class="popup-title">' + esc(p.ocol || '–') + ' · ' + esc(p.cod) + '</div>' +
+    const html = '<div class="popup-title">' + esc(App.ocol(p.ocol)) + ' · ' + esc(p.cod) + '</div>' +
       '<div class="small muted">DS ' + esc(p.directie || '–') + '</div>' +
       '<div>' + fmt.mc(p.volum_mc) + ' · <b>' + fmt.pret(p.pret_lei_mc) + '</b></div>' +
       '<div class="small">' + esc(tipLabel(p.tip_vanzare)) + ' · ' + (p.specie_principala ? esc(p.specie_principala) : '<i>specie necunoscută</i>') + '</div>' +

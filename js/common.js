@@ -22,6 +22,9 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  // „Ocolul Silvic Sinaia" -> „OS Sinaia" (mai scurt pe telefon)
+  function ocol(s) { return s ? String(s).replace(/^Ocolul Silvic\s+/i, 'OS ') : 'Ocol necunoscut'; }
+
   // Etichete pentru coduri
   const TIP_VANZARE = { pe_picior: 'Pe picior', fasonat: 'Fasonat' };
   const ZONE = {
@@ -254,5 +257,5 @@
     return 'https://www.google.com/maps/dir/?api=1&destination=' + punct[1] + ',' + punct[0];
   }
 
-  window.App = { fmt, esc, tipCod, tipLabel, zonaLabel, ZONE, NIVEL, TIP_VANZARE, cheie, coordValide, distantaKm, Store, UI, toast, difPret, difBadge, medii, linkNavigatie, rezumat };
+  window.App = { ocol, fmt, esc, tipCod, tipLabel, zonaLabel, ZONE, NIVEL, TIP_VANZARE, cheie, coordValide, distantaKm, Store, UI, toast, difPret, difBadge, medii, linkNavigatie, rezumat };
 })();

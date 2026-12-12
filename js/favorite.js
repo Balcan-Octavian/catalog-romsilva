@@ -23,7 +23,7 @@
       return '<div class="card fav-item" style="margin-bottom:10px">' +
         '<input type="checkbox" data-cmp="' + esc(f.id) + '" ' + (on ? 'checked' : '') + ' aria-label="Compară ' + esc(f.cod) + '">' +
         '<div>' +
-          '<div class="lot-title"><a href="partida.html?id=' + encodeURIComponent(f.id) + '">' + esc(f.ocol || '–') + ' · ' + esc(f.cod) + '</a></div>' +
+          '<div class="lot-title"><a href="partida.html?id=' + encodeURIComponent(f.id) + '">' + esc(App.ocol(f.ocol)) + ' · ' + esc(f.cod) + '</a></div>' +
           '<div class="lot-sub">DS ' + esc(f.directie || '–') + (dist !== null ? ' · 📍 ' + fmt.km(dist) : '') + '</div>' +
           '<div class="lot-nums" style="margin-top:4px"><b>' + fmt.mc(f.volum_mc) + '</b><b>' + fmt.pret(f.pret_lei_mc) + '</b>' +
             '<span class="chip ' + (f.tip_vanzare === 'fasonat' ? 'chip-wood' : '') + '">' + esc(tipLabel(f.tip_vanzare)) + '</span>' +
@@ -92,7 +92,7 @@
     // Fiecare rând: etichetă, valoarea afișată, valoarea numerică și care e „mai bună"
     const nivelScor = { fara_restrictii_de_zona: 0, conditionat: 1, interzis: 2 };
     const rows = [
-      { l: 'Ocol / DS', f: (p) => esc(p.ocol || '–') + '<div class="small muted">DS ' + esc(p.directie || '–') + '</div>' },
+      { l: 'Ocol / DS', f: (p) => esc(App.ocol(p.ocol)) + '<div class="small muted">DS ' + esc(p.directie || '–') + '</div>' },
       { l: 'Volum', f: (p) => fmt.mc(p.volum_mc), v: (p) => p.volum_mc, best: 'max' },
       { l: 'Preț de pornire', f: (p) => fmt.pret(p.pret_lei_mc), v: (p) => p.pret_lei_mc, best: 'min' },
       { l: 'Față de media DS', f: (p) => { const d = difPret(p.pret_lei_mc, medii.directie[p.directie]); return d === null ? '–' : (d < 0 ? '▼ ' : '▲ ') + Math.abs(Math.round(d)) + '%'; }, v: (p) => difPret(p.pret_lei_mc, medii.directie[p.directie]), best: 'min' },
