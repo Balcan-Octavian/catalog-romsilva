@@ -345,3 +345,8 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
   .compare-table thead th { font-size: .78rem; }
   .compare-table td.best::after { content: ""; }
 }
+@media (max-width: 760px) {
+  .kpi .v { font-size: 1.25rem; }
+  .hero { padding: 28px 16px 48px; }
+  .hero p { font-size: 1rem; }
+}
