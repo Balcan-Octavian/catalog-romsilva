@@ -1,7 +1,7 @@
-// Funcții comune tuturor paginilor: formatare, favorite, comparație,
-// navigație, stări de încărcare / gol / eroare.
+
+
 (function () {
-  // ---------- Formatare ----------
+
   const nf0 = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 });
   const nf1 = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 1 });
 
@@ -15,17 +15,14 @@
     km: (v) => (v === null || v === undefined ? '–' : v < 10 ? nf1.format(v) + ' km' : nf0.format(v) + ' km'),
   };
 
-  // Escapare HTML (datele vin din API, nu le inserăm niciodată „crude")
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  // „Ocolul Silvic Sinaia" -> „OS Sinaia" (mai scurt pe telefon)
   function ocol(s) { return s ? String(s).replace(/^Ocolul Silvic\s+/i, 'OS ') : 'Ocol necunoscut'; }
 
-  // Etichete pentru coduri
   const TIP_VANZARE = { pe_picior: 'Pe picior', fasonat: 'Fasonat' };
   const ZONE = {
     natura2000: 'Natura 2000',
@@ -42,7 +39,6 @@
     permis: { text: 'Permis', cls: 'good' },
   };
 
-  // tip_vanzare poate veni ca string (în GeoJSON) sau ca { cod, eticheta } (în listă)
   function tipCod(t) { return t && typeof t === 'object' ? t.cod : t; }
   function tipLabel(t) {
     if (!t) return 'Mod de vânzare necunoscut';
@@ -51,8 +47,6 @@
   }
   function zonaLabel(z) { return ZONE[z] || z; }
 
-  // Normalizează numele de direcții ca să potrivim surse diferite
-  // („DS Alba", „Direcția Silvică Alba", „ALBA" -> „alba")
   function cheie(s) {
     return String(s || '')
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -62,15 +56,12 @@
       .trim();
   }
 
-  // Coordonate valide = în interiorul României (cu o mică margine).
-  // Unele partizi au coordonate greșite: le păstrăm în listă, dar nu pe hartă.
   function coordValide(p) {
     if (!p || p.length < 2) return false;
     const [lon, lat] = p;
     return lon > 20 && lon < 30.2 && lat > 43.5 && lat < 48.4;
   }
 
-  // Distanța în km între două puncte [lon, lat] (formula haversine)
   function distantaKm(a, b) {
     if (!a || !b) return null;
     const R = 6371, rad = Math.PI / 180;
@@ -79,17 +70,14 @@
     return 2 * R * Math.asin(Math.sqrt(x));
   }
 
-  // ---------- Stocare locală (favorite + comparație) ----------
   function readLS(key, def) {
     try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? def : v; } catch (e) { return def; }
   }
   function writeLS(key, v) {
-    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* plin / blocat */ }
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {  }
     document.dispatchEvent(new CustomEvent('store-change'));
   }
 
-  // Din orice formă a partizii (listă, GeoJSON, fișă) păstrăm un rezumat,
-  // ca pagina de favorite să poată afișa ceva și fără rețea.
   function rezumat(p) {
     return {
       id: p.id,
@@ -141,7 +129,7 @@
           return false;
         }
         c.push(p.id);
-        // O partidă comparată e automat și la favorite (ca să o regăsim)
+
         if (!this.isFav(p.id)) {
           const favs = this.favorite();
           favs.unshift(Object.assign(rezumat(p), { adaugat: new Date().toISOString(), nota: '' }));
@@ -155,9 +143,8 @@
     setCompare(ids) { writeLS('rs_comparatie', ids.slice(0, CONFIG.MAX_COMPARE)); },
   };
 
-  // ---------- Notificare scurtă (toast) ----------
   let toastTimer;
-  // tip: 'ok' = bifă verde care se desenează singură
+
   function toast(msg, tip) {
     let el = document.getElementById('toast');
     if (!el) {
@@ -170,16 +157,15 @@
     el.innerHTML = (tip === 'ok'
       ? '<svg class="toast-check" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>'
       : '') + '<span>' + esc(msg) + '</span>';
-    // repornim animația de intrare chiar dacă toast-ul e deja deschis
+
     el.classList.remove('show'); void el.offsetWidth;
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
 
-  // ---------- Stări: încărcare / gol / eroare ----------
   const UI = {
-    // Schelet de carduri cât se încarcă lista (mai liniștit decât un spinner)
+
     skeleton(el, n) {
       el.innerHTML = '<div aria-busy="true" aria-label="Se încarcă">' +
         Array.from({ length: n || 5 }, () => '<div class="skel-card"><div class="skeleton" style="width:60%;height:16px"></div>' +
@@ -200,9 +186,6 @@
     },
   };
 
-
-  // ---------- Iconițe SVG (în loc de emoji) ----------
-  // Desene simple, cu linie, care iau culoarea textului (currentColor).
   const ICON_PATHS = {
     home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
@@ -226,7 +209,6 @@
     return '<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="' + fill + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON_PATHS[name] + '</svg>';
   }
 
-  // ---------- Navigație ----------
   const PAGES = [
     { href: 'index.html', label: 'Acasă', icon: 'home' },
     { href: 'catalog.html', label: 'Caută', icon: 'search' },
@@ -252,12 +234,10 @@
       '</div>';
   }
   document.addEventListener('store-change', renderNav);
-  // Sincronizare între taburi deschise simultan
+
   window.addEventListener('storage', () => document.dispatchEvent(new CustomEvent('store-change')));
   document.addEventListener('DOMContentLoaded', renderNav);
 
-  // ---------- Comparație cu media ----------
-  // Întoarce diferența procentuală a prețului față de o medie (ex. media direcției)
   function difPret(pret, medie) {
     if (!pret || !medie) return null;
     return ((pret - medie) / medie) * 100;
@@ -271,7 +251,6 @@
       (r < 0 ? '▼ ' : '▲ ') + Math.abs(r) + '% vs media ' + esc(fata) + '</span>';
   }
 
-  // Mediile de preț pe direcție și pe specie (încărcate o singură dată)
   let mediiPromise = null;
   function medii() {
     if (!mediiPromise) {
@@ -284,19 +263,16 @@
           };
           return { directie: pe(d), specie: pe(s) };
         })
-        .catch(() => ({ directie: {}, specie: {} })); // fără medii nu stricăm restul paginii
+        .catch(() => ({ directie: {}, specie: {} }));
     }
     return mediiPromise;
   }
 
-  // Link de navigație (Google Maps) către un punct
   function linkNavigatie(punct) {
     if (!punct) return null;
     return 'https://www.google.com/maps/dir/?api=1&destination=' + punct[1] + ',' + punct[0];
   }
 
-  // ---------- Numere care „cresc" de la 0 (number pop-in) ----------
-  // Caută primul număr din text (format românesc: 27.269 sau 6,3) și îl animă până la valoarea finală.
   function countUp(root) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     (root || document).querySelectorAll('.kpi .v, .stat .v, .insight .v').forEach((el) => {
@@ -313,7 +289,7 @@
       el.classList.add('pop-in');
       (function step(t) {
         const k = Math.min(1, (t - t0) / dur);
-        const e = 1 - Math.pow(1 - k, 3); // easeOutCubic
+        const e = 1 - Math.pow(1 - k, 3);
         el.textContent = before + nf.format(target * e) + after;
         if (k < 1) requestAnimationFrame(step); else el.textContent = txt;
       })(t0);

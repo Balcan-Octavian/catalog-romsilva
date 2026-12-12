@@ -1,16 +1,8 @@
-// Pagina de căutare: filtre + listă + hartă, sincronizate.
-//
-// Fluxul:
-//   1. Citim filtrele din URL (ca un link cu filtre să poată fi trimis altcuiva).
-//   2. La orice schimbare de filtru: actualizăm URL-ul, cerem lista (/partizi)
-//      și punctele pentru hartă (/partizi/geo) cu ACELEAȘI filtre.
-//   3. Harta grupează punctele (clustering MapLibre), lista e paginată cu cursor.
-//   4. Hover pe un rând din listă evidențiază punctul pe hartă; click pe un punct
-//      evidențiază rândul din listă.
+
+
 (function () {
   const { fmt, esc, Store, UI, tipCod, tipLabel, zonaLabel, coordValide, distantaKm, difPret, difBadge } = App;
 
-  // Filtrele trimise la API (numele sunt exact cele din documentația API-ului)
   const FILTRE = ['cauta', 'directie', 'ocol', 'specie', 'tip_vanzare', 'in_zona', 'volum_min', 'volum_max', 'pret_min', 'pret_max', 'servitute'];
   const ETICHETE = {
     cauta: 'Căutare', directie: 'DS', ocol: 'Ocol', specie: 'Specie', tip_vanzare: 'Mod', in_zona: 'Zonă',
@@ -18,23 +10,22 @@
   };
 
   const state = {
-    filtre: {},        // filtrele active
+    filtre: {},
     sort: '',
-    doarHarta: false,  // lista arată doar ce e în zona vizibilă a hărții
-    cursor: null,      // cursorul pentru „Încarcă mai multe"
-    items: [],         // partizile afișate în listă
+    doarHarta: false,
+    cursor: null,
+    items: [],
     total: 0,
-    geoCount: null,    // câte partizi au coordonate valide (sunt pe hartă)
-    totalFaraBbox: null, // totalul cu filtrele curente, fără limitarea la zona hărții
-    eu: null,          // poziția utilizatorului [lon, lat], dacă a permis
+    geoCount: null,
+    totalFaraBbox: null,
+    eu: null,
     medii: { directie: {}, specie: {} },
-    reqId: 0,          // ignorăm răspunsurile vechi dacă filtrele s-au schimbat între timp
+    reqId: 0,
   };
 
   const $ = (id) => document.getElementById(id);
   const listEl = $('list');
 
-  // ---------- URL <-> filtre ----------
   function readUrl() {
     const p = new URLSearchParams(location.search);
     FILTRE.forEach((k) => { if (p.get(k)) state.filtre[k] = p.get(k); });
@@ -51,7 +42,6 @@
     history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
   }
 
-  // ---------- Formular <-> filtre ----------
   function syncClear() {
     const b = document.querySelector('.clear-btn');
     if (b) b.hidden = !$('f-cauta').value;
@@ -67,11 +57,11 @@
     $('f-sort').value = state.sort;
     $('f-bbox').checked = state.doarHarta;
   }
-  // Selecturile cu o valoare aleasă devin colorate
+
   function markSelects() {
     document.querySelectorAll('.filters select').forEach((s) => s.classList.toggle('has-value', !!s.value));
   }
-  // Interval greșit (min > max): câmpurile tremură scurt și primești un mesaj
+
   function checkRange(a, b) {
     const x = parseFloat($(a).value), y = parseFloat($(b).value);
     const bad = !isNaN(x) && !isNaN(y) && x > y;
@@ -97,7 +87,6 @@
     state.sort = $('f-sort').value;
   }
 
-  // Chip-uri pentru filtrele active (cu × ca să le scoți rapid)
   function renderActive() {
     const box = $('active-filters');
     const keys = Object.keys(state.filtre);
@@ -124,7 +113,6 @@
     refresh();
   });
 
-  // ---------- Filtre: valori posibile (din /partizi/fatete) ----------
   async function loadFatete() {
     try {
       const f = await API.fatete();
@@ -134,15 +122,13 @@
       $('ocoale').innerHTML = f.ocol.map((o) => '<option value="' + esc(o.cod) + '">').join('');
       if (f.pret_max) $('f-pret_max').placeholder = 'max ' + fmt.num(f.pret_max);
       if (f.volum_max) $('f-volum_max').placeholder = 'max ' + fmt.num(f.volum_max);
-      fillForm(); // re-selectăm valorile din URL acum că opțiunile există
+      fillForm();
     } catch (e) {
-      // Fără fațete filtrele text/număr tot funcționează
+
       console.warn('fatete', e);
     }
   }
 
-  // ---------- Lista ----------
-  // Evidențiază (cu galben) textul căutat în numele ocolului sau în numărul SUMAL
   const fold = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function mark(text, term) {
     text = String(text || '');
@@ -193,14 +179,13 @@
       if (b) b.addEventListener('click', () => { state.filtre = {}; state.doarHarta = false; fillForm(); refresh(); });
       return;
     }
-    // La o căutare nouă, cardurile apar pe rând (reveal); la „încarcă mai multe" nu
+
     const html = state.items.map((p, i) => append ? lotHtml(p) : lotHtml(p).replace('<article class="lot"', '<article class="lot reveal-item" style="--i:' + Math.min(i, 10) + '"')).join('') +
       (state.cursor ? '<button type="button" class="btn btn-outline load-more" id="more-btn">Încarcă mai multe (' + fmt.num(state.total - state.items.length) + ' rămase)</button>' : '');
     listEl.innerHTML = html;
     if (!append) listEl.scrollTop = 0;
   }
 
-  // Click-uri în listă (delegare de evenimente)
   listEl.addEventListener('click', (e) => {
     const more = e.target.closest('#more-btn');
     if (more) { loadMore(more); return; }
@@ -215,13 +200,13 @@
       if (act.dataset.act === 'map') { showOnMap(p); }
       return;
     }
-    if (e.target.closest('a')) return; // link-ul din titlu
+    if (e.target.closest('a')) return;
     location.href = 'partida.html?id=' + encodeURIComponent(p.id);
   });
   listEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.classList.contains('lot')) location.href = 'partida.html?id=' + encodeURIComponent(e.target.dataset.id);
   });
-  // Hover pe listă -> evidențiere pe hartă
+
   listEl.addEventListener('mouseover', (e) => {
     const card = e.target.closest('.lot');
     if (!card) return;
@@ -230,7 +215,6 @@
   });
   listEl.addEventListener('mouseleave', () => highlight(null));
 
-  // Când se schimbă favoritele (și din alt tab), redesenăm butoanele
   document.addEventListener('store-change', () => {
     listEl.querySelectorAll('.lot').forEach((card) => {
       const id = card.dataset.id;
@@ -258,7 +242,7 @@
     $('results-count').textContent = 'Se încarcă…';
     try {
       const res = await API.partizi(listParams());
-      if (id !== state.reqId) return; // între timp s-au schimbat filtrele
+      if (id !== state.reqId) return;
       state.items = res.date;
       state.cursor = res.pagina.urmator;
       state.total = res.pagina.total;
@@ -289,7 +273,6 @@
     }
   }
 
-  // Câte partizi din rezultate nu apar pe hartă (coordonate lipsă sau greșite)
   function renderNoGeo() {
     const note = $('no-geo-note');
     const fara = !state.doarHarta && state.totalFaraBbox !== null && state.geoCount !== null ? state.totalFaraBbox - state.geoCount : 0;
@@ -301,7 +284,6 @@
     $('results-count').innerHTML = '<strong>' + fmt.num(state.total) + '</strong> partizi' + (state.doarHarta ? ' în zona hărții' : '');
   }
 
-  // ---------- Harta ----------
   let map = null, popup = null, mapReady = false, pendingGeo = null;
 
   function initMap() {
@@ -322,7 +304,7 @@
     geo.on('geolocate', (e) => { const pt = [e.coords.longitude, e.coords.latitude]; setEu(pt); drawRaza(pt); renderNear(); });
 
     map.on('load', () => {
-      // Sursa cu toate punctele filtrate, grupate în clustere
+
       map.addSource('partizi', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -352,33 +334,32 @@
           'circle-stroke-width': 2, 'circle-stroke-color': '#fff',
         },
       });
-      // Strat separat pentru favorite (inel galben)
+
       map.addSource('fav', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'fav', type: 'circle', source: 'fav', paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': '#f0b429' } });
-      // Punctul evidențiat (hover din listă / selecție)
+
       map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(240,180,41,.35)', 'circle-stroke-width': 3, 'circle-stroke-color': '#12321f' } });
-      // Cercul „în jurul tău"
+
       map.addSource('raza', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'raza-f', type: 'fill', source: 'raza', paint: { 'fill-color': '#1a73e8', 'fill-opacity': 0.06 } }, 'clusters');
       map.addLayer({ id: 'raza-l', type: 'line', source: 'raza', paint: { 'line-color': '#1a73e8', 'line-width': 2, 'line-dasharray': [2, 2] } }, 'clusters');
-      // Poziția utilizatorului
+
       map.addSource('eu', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'eu', type: 'circle', source: 'eu', paint: { 'circle-radius': 7, 'circle-color': '#1a73e8', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
 
-      // Click pe cluster -> zoom
       map.on('click', 'clusters', async (e) => {
         const f = e.features[0];
         const zoom = await map.getSource('partizi').getClusterExpansionZoom(f.properties.cluster_id);
         map.easeTo({ center: f.geometry.coordinates, zoom });
       });
-      // Click pe punct -> popup + evidențiere în listă
+
       map.on('click', 'puncte', (e) => openPopup(e.features[0].properties, e.features[0].geometry.coordinates));
       ['clusters', 'puncte'].forEach((l) => {
         map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
       });
-      // Lista „doar zona vizibilă" se reîncarcă la mutarea hărții
+
       map.on('moveend', debounce(() => { if (state.doarHarta) loadList(); }, 350));
 
       mapReady = true;
@@ -402,12 +383,12 @@
     popup = new maplibregl.Popup({ offset: 12, maxWidth: '280px' }).setLngLat(coords).setHTML(html).addTo(map);
     const btn = popup.getElement().querySelector('#pop-fav');
     btn.addEventListener('click', () => {
-      // GeoJSON aduce zone_protejate ca text JSON în proprietăți -> îl refacem
+
       const obj = Object.assign({}, p, { punct: coords, zone_protejate: parseArr(p.zone_protejate) });
       const now = Store.toggleFav(obj);
       btn.textContent = now ? 'Salvată' : 'Salvează';
     });
-    // Evidențiere în listă
+
     listEl.querySelectorAll('.lot.hl').forEach((x) => x.classList.remove('hl'));
     const card = listEl.querySelector('.lot[data-id="' + CSS.escape(p.id) + '"]');
     if (card) { card.classList.add('hl'); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
@@ -438,7 +419,6 @@
     map.getSource('fav').setData({ type: 'FeatureCollection', features: feats });
   }
 
-  // Transformă orice geometrie (Point / MultiPolygon) într-un punct
   function toPoint(g) {
     if (!g) return null;
     if (g.type === 'Point') return g.coordinates;
@@ -462,7 +442,7 @@
     try {
       const fc = await API.geo(state.filtre);
       if (id !== state.reqId) return;
-      // Păstrăm doar punctele cu coordonate valide
+
       const features = [];
       fc.features.forEach((f) => {
         const pt = toPoint(f.geometry);
@@ -471,7 +451,7 @@
       state.geoCount = features.length;
       state.geoFeatures = features;
       renderNear();
-      // Cu filtre active și puține rezultate, centrăm harta pe ele
+
       if (mapReady && !state.doarHarta && !state.eu && Object.keys(state.filtre).length && features.length && features.length < 3000) {
         const b = new maplibregl.LngLatBounds(features[0].geometry.coordinates, features[0].geometry.coordinates);
         features.forEach((f) => b.extend(f.geometry.coordinates));
@@ -487,15 +467,13 @@
     }
   }
 
-  // ---------- Poziția utilizatorului („lângă mine") ----------
   function setEu(pt) {
     state.eu = pt;
     if (mapReady) map.getSource('eu').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: pt }, properties: {} }] });
-    if (state.items.length) renderList(true); // afișăm distanțele
+    if (state.items.length) renderList(true);
   }
   const RAZA_KM = 30;
-  // Cere locația și arată partizile din jur. `auto` = cerut la deschiderea paginii.
-  // Dacă browserul nu dă locația, spunem de ce și oferim varianta manuală (alegi direcția silvică / județul).
+
   function langaMine(auto) {
     const banner = $('near-banner');
     banner.hidden = false;
@@ -509,7 +487,7 @@
       const pt = [pos.coords.longitude, pos.coords.latitude];
       setEu(pt);
       drawRaza(pt);
-      // Mutăm harta pe zona din jur și filtrăm lista pe ce se vede
+
       state.doarHarta = true;
       $('f-bbox').checked = true;
       writeUrl();
@@ -518,7 +496,7 @@
     };
     const fail = (err) => {
       if (err && err.code === 1) {
-        // Refuzat: nu mai întrebăm singuri la fiecare vizită, dar butonul rămâne
+
         if (auto) localStorage.setItem('rs_loc', 'refuz');
         nearFallback('Browserul a blocat locația pentru acest site. Apasă pe iconița din stânga adresei (lacăt / setări site), alege Locație → Permite, apoi „Încearcă din nou”.');
       } else if (err && err.code === 3) {
@@ -527,14 +505,13 @@
         nearFallback('Nu am putut afla poziția. Verifică dacă localizarea e pornită în setările sistemului pentru browser (Windows: Setări → Confidențialitate → Locație; Mac: Setări sistem → Confidențialitate → Servicii de localizare).');
       }
     };
-    // Întâi poziția rapidă (Wi-Fi/rețea, merge și pe laptop), apoi o a doua încercare mai răbdătoare
+
     navigator.geolocation.getCurrentPosition(ok, (err) => {
       if (err.code === 1) return fail(err);
       navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 20000, maximumAge: 600000 });
     }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
   }
 
-  // Varianta fără GPS: mesaj clar + „Încearcă din nou” + alegerea manuală a zonei
   let fatetePromise = null;
   function nearFallback(msg) {
     const banner = $('near-banner');
@@ -545,7 +522,7 @@
       (opts ? '<label class="sr-only" for="near-zona">Alege zona</label><select id="near-zona"><option value="">sau alege zona (direcția silvică)…</option>' + opts + '</select>' : '') +
       '</span>';
     $('near-retry').addEventListener('click', () => langaMine(false));
-    // Lista de zone vine din API; dacă încă nu a sosit, refacem bannerul când sosește
+
     if (!opts && fatetePromise) fatetePromise.then(() => { if ($('near-retry') && $('f-directie').options.length > 1) nearFallback(msg); });
     const z = $('near-zona');
     if (z) z.addEventListener('change', () => {
@@ -556,7 +533,6 @@
     });
   }
 
-  // Câte partizi (cu filtrele curente) sunt la mai puțin de RAZA_KM de utilizator
   function renderNear() {
     const banner = $('near-banner');
     if (!state.eu || !state.geoFeatures) return;
@@ -572,7 +548,6 @@
     });
   }
 
-  // Cercul de RAZA_KM în jurul utilizatorului
   function drawRaza(pt) {
     if (!mapReady) return;
     const pts = [];
@@ -583,19 +558,17 @@
     map.getSource('raza').setData({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] }, properties: {} });
   }
 
-  // ---------- Telefon: comutare Listă / Hartă ----------
   function setView(v) {
     const isMobile = matchMedia('(max-width: 760px)').matches;
     if (!isMobile) return;
     $('catalog').classList.toggle('show-map', v === 'map');
     document.querySelectorAll('.view-switch button').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
-    // Harta începe sub bara de căutare
+
     $('catalog').style.setProperty('--side-top', ($('search-form').offsetHeight + $('active-filters').offsetHeight + document.querySelector('.results-head').offsetHeight) + 'px');
     if (v === 'map' && map) setTimeout(() => map.resize(), 50);
   }
   document.querySelectorAll('.view-switch button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 
-  // ---------- Evenimente formular ----------
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
   function refresh() {
@@ -608,14 +581,12 @@
   }
   const refreshSoon = debounce(() => { readForm(); refresh(); }, 350);
 
-  // Pe desktop filtrele se aplică instant; pe telefon la fel, dar panoul se poate închide cu „Arată rezultatele"
   $('filters').addEventListener('input', (e) => { if (e.target.matches('input[type=number], input[type=text]')) refreshSoon(); });
-  // Verificăm intervalele când utilizatorul iese din câmp
+
   ['volum', 'pret'].forEach((k) => ['_min', '_max'].forEach((s) => $('f-' + k + s).addEventListener('change', () => {
     if (checkRange('f-' + k + '_min', 'f-' + k + '_max')) App.toast((k === 'pret' ? 'Prețul' : 'Volumul') + ' minim e mai mare decât maximul.');
   })));
 
-  // Butonul ✕ din căutare: textul se „dizolvă", apoi câmpul se golește
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
   clearBtn.className = 'clear-btn';
@@ -656,19 +627,17 @@
   });
   $('reset-btn').addEventListener('click', () => { state.filtre = {}; state.sort = ''; fillForm(); refresh(); });
 
-  // ---------- Pornire ----------
   const params = readUrl();
   fillForm();
   syncClear();
   renderActive();
-  // Pe desktop, panoul de filtre e deschis implicit
+
   if (matchMedia('(min-width: 761px) and (min-height: 860px)').matches) { $('filters').classList.add('open'); $('filters-btn').setAttribute('aria-expanded', 'true'); }
   initMap();
   fatetePromise = loadFatete();
   App.medii().then((m) => { state.medii = m; if (state.items.length) renderList(true); });
   refresh();
-  // Cerem locația: la „Partizi lângă mine" de pe prima pagină, sau automat dacă nu a refuzat înainte
-  // (și dacă nu a venit cu un link cu filtre anume)
+
   if (params.get('langa') === '1') langaMine(false);
   else if (localStorage.getItem('rs_loc') !== 'refuz' && !location.search) langaMine(true);
   else if (!location.search) nearFallback('Vrei să vezi partizile din jurul tău? Permite locația sau alege zona.');

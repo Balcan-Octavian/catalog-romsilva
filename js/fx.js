@@ -1,19 +1,15 @@
-// Efecte vizuale „de pădure":
-//  - pe calculator: copăcei și frunze care apar în urma cursorului
-//  - la click / atingere (și pe telefon): o mică explozie de frunze
-//  - pe pagina de start: frunze care cad în fundal
-// Totul se oprește dacă utilizatorul a cerut „reduce motion" din sistem.
+
+
 (function () {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  // Forme desenate în SVG (brad, copac rotund, frunze în culori diferite)
   const svg = (inner, vb) => '<svg viewBox="' + (vb || '0 0 24 24') + '" width="1em" height="1em" aria-hidden="true">' + inner + '</svg>';
   const brad = svg('<path d="M12 1l7 9h-4l5 8H4l5-8H5z" fill="#2f7a4b"/><rect x="10.5" y="17" width="3" height="6" fill="#8a5a2b"/>');
   const copac = svg('<circle cx="12" cy="9" r="7.5" fill="#3f9a5c"/><rect x="10.5" y="14" width="3" height="9" fill="#8a5a2b"/>');
   const frunza = (c) => svg('<path d="M4 20C4 10 10 4 21 3c0 11-6 17-15 17z" fill="' + c + '"/><path d="M4 20l10-10" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>');
   const TREES = [brad, copac, brad, frunza('#4caf50'), frunza('#7cb342')];
   const LEAVES = [frunza('#4caf50'), frunza('#d98b2b'), frunza('#7cb342'), frunza('#c0582b')];
-  const MAX = 30;           // câte elemente pot fi pe ecran simultan
+  const MAX = 30;
   let alive = 0;
   let last = { x: 0, y: 0, t: 0 };
 
@@ -38,12 +34,10 @@
     el.addEventListener('animationend', () => { el.remove(); alive--; });
   }
 
-  // Nu desenăm peste hartă (ar încurca tragerea ei) și nici peste câmpuri de text
   function blocked(target) {
     return target.closest && target.closest('.maplibregl-canvas-container, input, select, textarea, .no-fx');
   }
 
-  // Urma cursorului: doar pe dispozitive cu mouse
   if (matchMedia('(pointer: fine)').matches) {
     document.addEventListener('mousemove', (e) => {
       const now = performance.now();
@@ -55,7 +49,6 @@
     }, { passive: true });
   }
 
-  // Explozie de frunze la click / atingere pe butoane și carduri
   document.addEventListener('pointerdown', (e) => {
     if (blocked(e.target)) return;
     if (!e.target.closest('button, .btn, .lot, a, .chip')) return;
@@ -66,7 +59,6 @@
     }
   }, { passive: true });
 
-  // Frunze care cad în fundalul secțiunii .hero (pagina de start)
   document.addEventListener('DOMContentLoaded', () => {
     const hero = document.querySelector('.hero');
     if (!hero) return;
@@ -86,16 +78,14 @@
   });
 })();
 
-// ---------- Micro-interacțiuni ----------
 (function () {
-  // Steluța de favorite: mic „pop" la apăsare (funcționează la click, atingere și tastatură)
+
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act=fav], [data-act=cmp], #fav-btn, #cmp-btn, #pop-fav, [data-del]');
     if (!b) return;
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   });
 
-  // Titlul paginii de start apare cuvânt cu cuvânt (text reveal)
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-reveal-words]').forEach((el) => {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

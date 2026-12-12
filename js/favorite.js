@@ -1,12 +1,11 @@
-// Favorite (localStorage) + comparație 2–3 partizi
+
 (function () {
   const { fmt, esc, Store, UI, tipLabel, zonaLabel, NIVEL, coordValide, distantaKm, difPret } = App;
   const favsEl = document.getElementById('favs');
   const cmpEl = document.getElementById('compare');
-  let eu = null;           // poziția utilizatorului, pentru distanță
-  const fise = {};         // fișele complete descărcate pentru comparație (id -> partida)
+  let eu = null;
+  const fise = {};
 
-  // ---------- Lista de favorite ----------
   function renderFavs() {
     const favs = Store.favorite();
     const sel = Store.comparatie();
@@ -63,7 +62,6 @@
     Store.setCompare(Store.comparatie().filter((x) => x !== id));
   });
 
-  // ---------- Comparația ----------
   async function renderCompare() {
     const ids = Store.comparatie();
     const sec = document.getElementById('compare-section');
@@ -74,7 +72,7 @@
       document.getElementById('verdict').innerHTML = '';
       return;
     }
-    // Descărcăm fișele complete (specii, restricții) pentru partizile comparate
+
     const lipsa = ids.filter((id) => !fise[id]);
     if (lipsa.length) {
       UI.loading(cmpEl, 'Încarc fișele partizilor…');
@@ -90,7 +88,6 @@
     const ps = Store.comparatie().map((id) => fise[id]).filter(Boolean);
     if (ps.length < 2) return;
 
-    // Fiecare rând: etichetă, valoarea afișată, valoarea numerică și care e „mai bună"
     const nivelScor = { fara_restrictii_de_zona: 0, conditionat: 1, interzis: 2 };
     const rows = [
       { l: 'Ocol / DS', f: (p) => esc(App.ocol(p.ocol)) + '<div class="small muted">DS ' + esc(p.directie || '–') + '</div>' },
@@ -117,7 +114,7 @@
         let bestVal = null;
         if (r.best) {
           const vals = ps.map(r.v).filter((x) => x !== null && x !== undefined && !isNaN(x));
-          // marcăm „cel mai bun" doar dacă valorile diferă
+
           if (vals.length > 1 && new Set(vals).size > 1) bestVal = r.best === 'min' ? Math.min(...vals) : Math.max(...vals);
         }
         return '<tr><th scope="row">' + r.l + '</th>' + ps.map((p) => {
@@ -129,7 +126,6 @@
     renderVerdict(ps, medii);
   }
 
-  // Un rezumat în cuvinte: ce partidă câștigă la ce
   function renderVerdict(ps, medii) {
     const lines = [];
     const by = (fn, dir) => ps.filter((p) => fn(p) !== null && fn(p) !== undefined).sort((a, b) => dir * (fn(a) - fn(b)))[0];
@@ -161,7 +157,6 @@
     }, () => { e.target.textContent = 'Acces la locație refuzat'; }, { enableHighAccuracy: true, timeout: 10000 });
   });
 
-  // ---------- Export CSV ----------
   document.getElementById('csv-btn').addEventListener('click', () => {
     const favs = Store.favorite();
     const cols = [
@@ -191,7 +186,7 @@
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
   function renderAll() { renderFavs(); renderCompare(); }
-  // Notele se salvează la tastare: nu redesenăm lista atunci (ar pierde focusul)
+
   let typing = false;
   favsEl.addEventListener('focusin', (e) => { if (e.target.tagName === 'TEXTAREA') typing = true; });
   favsEl.addEventListener('focusout', () => { typing = false; });

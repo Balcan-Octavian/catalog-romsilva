@@ -1,7 +1,5 @@
-// Privire de ansamblu pe direcții silvice:
-//   GET /partizi/statistici?grupare=directie  -> nr. partizi, volum, preț mediu
-//   GET /romsilva/disponibil                  -> volumul disponibil pe direcție
-//   GET /partizi/geo                          -> poziția medie a partizilor fiecărei direcții (pentru hartă)
+
+
 (function () {
   const { fmt, esc, UI, cheie, coordValide } = App;
   let rows = [];
@@ -16,7 +14,7 @@
     UI.loading(tableEl, 'Se încarcă statisticile…');
     try {
       const [stat, disp] = await Promise.all([API.statistici('directie'), API.disponibil()]);
-      // Potrivim direcțiile din cele două surse după numele normalizat
+
       const dispMap = {};
       disp.date.forEach((d) => { dispMap[cheie(d.directie_cheie || d.directie)] = d; });
       rows = stat.date.filter((r) => r.cod).map((r) => {
@@ -30,7 +28,7 @@
           acoperire: d && d.volum_mc ? (r.volum_mc / d.volum_mc) * 100 : null,
         };
       });
-      // Direcții cu volum disponibil, dar fără partizi în catalog
+
       disp.date.forEach((d) => {
         if (!rows.some((r) => cheie(r.cod) === cheie(d.directie_cheie || d.directie))) {
           rows.push({ cod: d.directie, nr: 0, volum: 0, pret: null, disponibil: d.volum_mc, acoperire: 0, faraCatalog: true });
@@ -65,7 +63,6 @@
         (fara.length ? '<br><span class="muted">' + esc(fara.join(', ')) + ': nicio partidă în catalog</span>' : ''), link(acop[0].cod)) : '');
   }
 
-  // ---------- Tabel sortabil ----------
   const COLS = [
     { k: 'cod', l: 'Direcție', f: (r) => '<b>DS ' + esc(r.cod) + '</b>' },
     { k: 'nr', l: 'Partizi', n: true, f: (r) => fmt.num(r.nr) },
@@ -73,8 +70,7 @@
     { k: 'pret', l: 'Preț mediu', n: true, f: (r) => fmt.pret(r.pret) },
     { k: 'disponibil', l: 'Disponibil', n: true, f: (r) => fmt.mc(r.disponibil) },
     { k: 'acoperire', l: 'Ajuns în catalog', n: true, f: (r) => r.acoperire === null ? '–' :
-      // Bara și procentul stau în coloane fixe, ca toate barele să înceapă în același loc.
-      // Peste 100% (mai mult în catalog decât „disponibil"), bara e plină și colorată diferit.
+
       '<div class="meter' + (r.acoperire > 100 ? ' over' : '') + '"' + (r.acoperire > 100 ? ' title="Peste volumul raportat ca disponibil"' : '') + '><div class="bar"><span style="width:' + Math.min(100, r.acoperire).toFixed(0) + '%"></span></div><span class="meter-v">' + fmt.pct(r.acoperire) + '</span></div>' },
   ];
 
@@ -106,7 +102,6 @@
     if (e.key === 'Enter') e.target.click();
   });
 
-  // ---------- Grafic ----------
   function renderChart() {
     if (!window.Chart) { document.querySelector('.chart-box').innerHTML = '<div class="state">Graficul nu s-a putut încărca.</div>'; return; }
     const cfg = {
@@ -135,7 +130,6 @@
     renderChart();
   });
 
-  // ---------- Harta cu bule ----------
   async function renderMap() {
     const el = document.getElementById('dir-map');
     if (!window.maplibregl) { el.innerHTML = '<div class="state">Harta nu s-a putut încărca.</div>'; return; }
@@ -143,7 +137,7 @@
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
     let fc;
     try { fc = await API.geo({}); } catch (e) { return; }
-    // Poziția medie a partizilor fiecărei direcții
+
     const acc = {};
     fc.features.forEach((f) => {
       const p = f.geometry && f.geometry.type === 'Point' ? f.geometry.coordinates : null;
@@ -181,7 +175,6 @@
     if (map.loaded()) ready(); else map.on('load', ready);
   }
 
-  // ---------- Specii ----------
   async function loadSpecies() {
     const el = document.getElementById('species');
     UI.loading(el);

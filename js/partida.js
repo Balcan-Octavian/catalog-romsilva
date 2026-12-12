@@ -1,10 +1,9 @@
-// Fișa unei partizi: toate informațiile din GET /partizi/{id}
+
 (function () {
   const { fmt, esc, Store, UI, tipCod, tipLabel, zonaLabel, NIVEL, coordValide, distantaKm, difPret, difBadge, linkNavigatie } = App;
   const content = document.getElementById('content');
   const id = new URLSearchParams(location.search).get('id');
 
-  // „Înapoi" păstrează filtrele, dacă am venit din catalog
   if (document.referrer && document.referrer.includes('catalog.html')) {
     document.getElementById('back').href = document.referrer;
   }
@@ -170,7 +169,7 @@
       ['Contur', p.are_contur ? (p.contur_ha ? fmt.num1(p.contur_ha) + ' ha' : 'da') : null],
       ['APV 2026 legat', p.apv_2026_id],
     ];
-    // Câmpurile specifice sursei (ex. borderou, proprietate)
+
     Object.entries(p.atribute || {}).forEach(([k, v]) => {
       if (v === null || v === '' || typeof v === 'object') return;
       rows.push([k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), v]);

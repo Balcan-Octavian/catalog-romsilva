@@ -1,4 +1,4 @@
-/* ============ Variabile de design ============ */
+
 :root {
   --green-900: #12321f;
   --green-800: #1b4a2e;
@@ -41,7 +41,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ============ Navigație ============ */
 #nav {
   position: sticky; top: 0; z-index: 50;
   height: var(--nav-h);
@@ -67,7 +66,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 999px; padding: 1px 6px; min-width: 18px; text-align: center;
 }
 
-/* Pe telefon: navigația principală devine bară jos (ușor de atins cu degetul) */
 @media (max-width: 760px) {
   :root { --bottom-nav-h: 62px; --nav-h: 50px; }
   #nav { justify-content: center; }
@@ -86,7 +84,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .nav-links .badge { position: absolute; top: 2px; left: 55%; }
 }
 
-/* ============ Componente ============ */
 .container { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; }
 .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
 .btn {
@@ -129,7 +126,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 
-/* Stări (încărcare / gol / eroare) */
 .state { text-align: center; padding: 40px 16px; color: var(--muted); }
 .state h3 { color: var(--ink); }
 .state-icon { font-size: 2.4rem; margin-bottom: 8px; }
@@ -152,7 +148,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* ============ Pagina de start ============ */
 .hero {
   background: linear-gradient(135deg, var(--green-900), var(--green-700));
   color: #fff; padding: 48px 16px 56px;
@@ -177,7 +172,6 @@ section { margin-top: 32px; }
 .glossary dt { font-weight: 700; margin-top: 10px; }
 .glossary dd { margin: 2px 0 0; color: var(--muted); }
 
-/* ============ Catalog (hartă + listă) ============ */
 .catalog {
   display: grid;
   grid-template-columns: 420px 1fr;
@@ -254,7 +248,6 @@ section { margin-top: 32px; }
 .popup-title { font-weight: 700; margin-bottom: 4px; }
 .popup-actions { display: flex; gap: 6px; margin-top: 8px; }
 
-/* Comutator Listă / Hartă (doar pe telefon) */
 .view-switch { display: none; }
 
 @media (max-width: 760px) {
@@ -275,7 +268,6 @@ section { margin-top: 32px; }
   .list { padding-bottom: 70px; }
 }
 
-/* ============ Fișa partizii ============ */
 .detail-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .detail-head h1 { font-size: 1.6rem; }
 .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -307,7 +299,6 @@ table.data td.n, table.data th.n { text-align: right; white-space: nowrap; }
 .bar > span { display: block; height: 100%; background: var(--green-600); }
 .back-link { display: inline-block; margin-bottom: 10px; text-decoration: none; font-weight: 600; }
 
-/* ============ Favorite + comparație ============ */
 .fav-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .fav-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
 .fav-item input[type=checkbox] { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--green-700); }
@@ -321,7 +312,6 @@ table.data td.n, table.data th.n { text-align: right; white-space: nowrap; }
 .verdict { margin-top: 14px; }
 .verdict li { margin-bottom: 4px; }
 
-/* ============ Pe direcții ============ */
 .chart-box { position: relative; height: 520px; }
 @media (max-width: 760px) { .chart-box { height: 760px; } }
 .dir-map { height: 420px; border-radius: var(--radius); overflow: hidden; }
@@ -338,7 +328,6 @@ table.data td.n, table.data th.n { text-align: right; white-space: nowrap; }
 
 footer.site { text-align: center; color: var(--muted); font-size: .85rem; padding: 24px 16px; }
 
-/* Comparația pe telefon: încap 3 coloane fără scroll orizontal */
 @media (max-width: 760px) {
   .compare-table { min-width: 0; font-size: .82rem; table-layout: fixed; }
   .compare-table th, .compare-table td { padding: 7px 4px; word-break: break-word; }
@@ -352,7 +341,6 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
   .hero p { font-size: 1rem; }
 }
 
-/* ============ Efecte interactive ============ */
 .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 200; overflow: hidden; }
 .fx { position: absolute; transform: translate(-50%, -50%); will-change: transform, opacity; user-select: none; }
 .fx-trail { animation: fx-trail .9s ease-out forwards; }
@@ -367,7 +355,6 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 20px)) scale(1) rotate(var(--rot)); }
 }
 
-/* Frunze care cad pe pagina de start */
 .hero { position: relative; overflow: hidden; }
 .hero-inner { position: relative; z-index: 1; }
 .falling { position: absolute; inset: 0; pointer-events: none; }
@@ -378,7 +365,6 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
   100% { transform: translateY(110vh) translateX(-20px) rotate(320deg); }
 }
 
-/* Carduri: un copăcel „crește" în colț la hover */
 .lot, .card, .kpi, .stat { transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
 .lot { position: relative; overflow: hidden; }
 .lot::after {
@@ -397,8 +383,6 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
 .icon-btn[data-act=fav].on { animation: pop .3s ease; }
 @keyframes pop { 50% { transform: scale(1.25); } }
 
-/* ============ Evidențiere ocol / număr SUMAL ============ */
-/* Câmpul de căutare și ocolul devin colorate când au o valoare */
 .searchbar input[type=search]:not(:placeholder-shown),
 .filters input#f-ocol:not(:placeholder-shown),
 .quick-search input:not(:placeholder-shown) {
@@ -406,19 +390,17 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
   box-shadow: 0 0 0 3px rgba(240,180,41,.25);
 }
 .filters select.has-value { color: var(--green-800); font-weight: 700; border-color: var(--green-600); background: var(--green-100); }
-/* Textul găsit e evidențiat în rezultate */
+
 mark.hit { background: #ffe08a; color: #12321f; border-radius: 3px; padding: 0 2px; font-weight: 800; }
-/* Selecția de text, în culorile aplicației */
+
 ::selection { background: #f0b429; color: #12321f; }
 
-/* Banner „lângă tine" */
 .near-banner { margin: 8px 12px 0; padding: 10px 12px; border-radius: 10px; background: #e8f1fd; color: #0b4a9e; font-size: .9rem; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .near-banner .btn { min-height: 34px; }
 .near-banner[hidden] { display: none; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(26,115,232,.5); } 100% { box-shadow: 0 0 0 14px rgba(26,115,232,0); } }
 .near-banner .dot-live { width: 10px; height: 10px; border-radius: 50%; background: #1a73e8; animation: pulse 1.4s infinite; display: inline-block; flex: none; }
 
-/* ============ Grădina (stropitoare + iarbă) ============ */
 body { transition: background-color 1s linear; }
 .garden-canvas { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .watering-can {
@@ -442,15 +424,14 @@ body { transition: background-color 1s linear; }
   .garden-label { right: 8px; top: calc(var(--nav-h) + 48px); font-size: .68rem; }
 }
 @media (prefers-reduced-motion: reduce) { .watering-can { animation: none; } }
-/* Pe pagina de start stropitoarea stă peste hero-ul verde, așa că îi dăm fundal alb */
+
 .watering-can svg { transform: scaleX(-1); display: block; }
 @media (max-width: 760px) { main.container > h1, .detail-head h1 { padding-right: 64px; } }
-/* Cardurile cu cifre-cheie: complet sub hero, deasupra efectelor, clare */
+
 .kpis { margin-top: 20px; position: relative; z-index: 2; }
 .kpi { background: #fff; border: 1px solid var(--line); }
 .kpi .v { color: var(--green-900); }
 
-/* ============ Donații ============ */
 .hero-split { display: grid; grid-template-columns: 1fr 340px; gap: 32px; align-items: center; }
 .donate-cta {
   background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); border-radius: 16px;
@@ -470,7 +451,7 @@ body { transition: background-color 1s linear; }
 .donate-card p { flex: 1; }
 @media (max-width: 760px) { .nav-links a { font-size: .66rem; } }
 @media (max-width: 760px) { .hero h1 { padding-right: 60px; } }
-/* Iconițe SVG */
+
 .ic { display: inline-block; vertical-align: -0.15em; flex: none; }
 .nav-icon .ic { width: 18px; height: 18px; }
 @media (max-width: 760px) { .nav-icon .ic { width: 22px; height: 22px; } }
@@ -481,18 +462,14 @@ body { transition: background-color 1s linear; }
 .state-icon { font-weight: 800; color: var(--green-600); }
 .state-error .state-icon { color: var(--bad); }
 
-/* ============ Micro-interacțiuni ============ */
-/* Numere care cresc */
 .pop-in { animation: pop-in .5s cubic-bezier(.2,.8,.3,1.2); display: inline-block; }
 @keyframes pop-in { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 100% { opacity: 1; transform: none; } }
 
-/* Steluța / butoanele de favorite și comparație: pop + schimbarea iconiței */
 .pop { animation: like-pop .42s cubic-bezier(.2,.8,.3,1.4); }
 @keyframes like-pop { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 70% { transform: scale(.94); } 100% { transform: scale(1); } }
 .icon-btn .ic, .btn .ic { transition: transform .25s ease, color .25s ease; }
 .icon-btn.on .ic { transform: rotate(-12deg); }
 
-/* Toast: intră de jos cu puțin „resort", iese lin */
 #toast { display: flex; align-items: center; gap: 8px; transform: translateX(-50%) translateY(24px) scale(.96); transition: opacity .22s ease, transform .32s cubic-bezier(.2,.8,.3,1.2); }
 #toast.show { transform: translateX(-50%) translateY(0) scale(1); }
 .toast-check { flex: none; }
@@ -501,13 +478,11 @@ body { transition: background-color 1s linear; }
 #toast.show .toast-check path { animation: draw .35s .12s ease forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 
-/* Schelet de încărcare + apariția cardurilor pe rând */
 .skel-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 8px; background: #fff; }
 .skeleton { display: block; }
 .reveal-item { animation: reveal-up .38s ease both; animation-delay: calc(var(--i, 0) * 40ms); }
 @keyframes reveal-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-/* Căutare: butonul ✕ și dizolvarea textului */
 .search-input input[type=search] { padding-right: 40px; }
 .search-input input[type=search]::-webkit-search-cancel-button { display: none; }
 .clear-btn {
@@ -518,7 +493,6 @@ body { transition: background-color 1s linear; }
 .clear-btn[hidden] { display: none; }
 input.dissolve { transition: color .28s ease, filter .28s ease, letter-spacing .28s ease; color: transparent !important; filter: blur(3px); letter-spacing: .3em; }
 
-/* Bifa care se desenează singură */
 input[type=checkbox] {
   appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; flex: none;
   border: 2px solid #9aa79f; border-radius: 6px; background: #fff; display: inline-grid; place-content: center; cursor: pointer;
@@ -533,16 +507,13 @@ input[type=checkbox]:checked::after { clip-path: inset(0 0 0 0); }
 input[type=checkbox]:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
 .fav-item input[type=checkbox] { width: 24px; height: 24px; }
 
-/* Eroare: tremurat scurt */
 .state-error, .shake { animation: shake .42s ease; }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 input.invalid { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(--bad-bg) !important; }
 
-/* Titlul care apare cuvânt cu cuvânt */
 [data-reveal-words] .word { display: inline-block; animation: word-in .5s ease both; animation-delay: calc(var(--i) * 70ms); }
 @keyframes word-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 
-/* „Află mai mult": săgeata se mișcă ușor la hover */
 .donate-more, .back-link { transition: letter-spacing .2s ease; }
 .donate-more:hover { letter-spacing: .02em; }
 .back-link:hover { transform: translateX(-3px); }
@@ -552,20 +523,18 @@ input.invalid { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(-
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
 }
 
-/* ============ Aliniere: cifre și bare ============ */
-/* Cifrele au toate aceeași lățime, ca valorile din coloane să stea una sub alta */
 table.data td.n, .kpi .v, .stat .v, .insight .v, .lot-nums, .meter-v, .compare-table td, #results-count, .badge, .fav-badge { font-variant-numeric: tabular-nums; }
 table.data td { vertical-align: middle; }
 table.data th { vertical-align: bottom; }
-/* Bara „Ajuns în catalog": bara are lățime fixă, procentul are o coloană fixă aliniată la dreapta */
+
 .meter { display: inline-grid; grid-template-columns: 64px 4.6em; gap: 8px; align-items: center; justify-content: end; }
 .meter .bar { width: 64px; }
 .meter-v { text-align: right; }
 .meter.over .bar > span { background: var(--wood); }
 .meter.over .meter-v { color: var(--wood); font-weight: 700; }
 @media (max-width: 600px) { .meter { grid-template-columns: 44px 4.4em; gap: 6px; } .meter .bar { width: 44px; } }
-/* Numele direcției nu se rupe pe două rânduri (tabelul derulează orizontal pe telefon) */
+
 table.sortable td:first-child { white-space: nowrap; }
-/* Bannerul „lângă mine": butonul și alegerea manuală a zonei */
+
 .near-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .near-actions select { min-height: 34px; border-radius: 8px; border: 1px solid var(--line); padding: 0 8px; max-width: 100%; background: #fff; }
