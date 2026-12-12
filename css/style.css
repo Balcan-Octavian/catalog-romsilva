@@ -551,3 +551,7 @@ input.invalid { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
 }
+
+/* Bannerul „lângă mine": butonul și alegerea manuală a zonei */
+.near-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.near-actions select { min-height: 34px; border-radius: 8px; border: 1px solid var(--line); padding: 0 8px; max-width: 100%; background: #fff; }

@@ -495,12 +495,16 @@
   }
   const RAZA_KM = 30;
   // Cere locația și arată partizile din jur. `auto` = cerut la deschiderea paginii.
+  // Dacă browserul nu dă locația, spunem de ce și oferim varianta manuală (alegi direcția silvică / județul).
   function langaMine(auto) {
     const banner = $('near-banner');
-    if (!navigator.geolocation) { banner.hidden = true; return; }
     banner.hidden = false;
+    if (!navigator.geolocation || !window.isSecureContext) {
+      nearFallback('Browserul tău nu poate da locația.');
+      return;
+    }
     banner.innerHTML = '<span><span class="dot-live"></span> Caut poziția ta ca să-ți arăt ce partizi sunt în jur…</span>';
-    navigator.geolocation.getCurrentPosition((pos) => {
+    const ok = (pos) => {
       localStorage.setItem('rs_loc', 'ok');
       const pt = [pos.coords.longitude, pos.coords.latitude];
       setEu(pt);
@@ -511,12 +515,45 @@
       writeUrl();
       if (map) map.flyTo({ center: pt, zoom: 9.3 }); else loadList();
       renderNear();
-    }, () => {
-      if (auto) localStorage.setItem('rs_loc', 'refuz');
-      banner.innerHTML = '<span>Nu am acces la locație. Activează-l ca să vezi partizile din jurul tău.</span>' +
-        '<button type="button" class="btn btn-sm btn-outline" id="near-retry">Încearcă din nou</button>';
-      $('near-retry').addEventListener('click', () => langaMine(false));
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
+    };
+    const fail = (err) => {
+      if (err && err.code === 1) {
+        // Refuzat: nu mai întrebăm singuri la fiecare vizită, dar butonul rămâne
+        if (auto) localStorage.setItem('rs_loc', 'refuz');
+        nearFallback('Browserul a blocat locația pentru acest site. Apasă pe iconița din stânga adresei (lacăt / setări site), alege Locație → Permite, apoi „Încearcă din nou”.');
+      } else if (err && err.code === 3) {
+        nearFallback('Locația a durat prea mult. Mai încearcă o dată sau alege zona manual.');
+      } else {
+        nearFallback('Nu am putut afla poziția. Verifică dacă localizarea e pornită în setările sistemului pentru browser (Windows: Setări → Confidențialitate → Locație; Mac: Setări sistem → Confidențialitate → Servicii de localizare).');
+      }
+    };
+    // Întâi poziția rapidă (Wi-Fi/rețea, merge și pe laptop), apoi o a doua încercare mai răbdătoare
+    navigator.geolocation.getCurrentPosition(ok, (err) => {
+      if (err.code === 1) return fail(err);
+      navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 20000, maximumAge: 600000 });
+    }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+  }
+
+  // Varianta fără GPS: mesaj clar + „Încearcă din nou” + alegerea manuală a zonei
+  let fatetePromise = null;
+  function nearFallback(msg) {
+    const banner = $('near-banner');
+    banner.hidden = false;
+    const opts = [...$('f-directie').options].filter((o) => o.value).map((o) => '<option value="' + esc(o.value) + '">' + esc(o.textContent) + '</option>').join('');
+    banner.innerHTML = '<span>' + esc(msg) + '</span>' +
+      '<span class="near-actions"><button type="button" class="btn btn-sm btn-outline" id="near-retry">Încearcă din nou</button>' +
+      (opts ? '<label class="sr-only" for="near-zona">Alege zona</label><select id="near-zona"><option value="">sau alege zona (direcția silvică)…</option>' + opts + '</select>' : '') +
+      '</span>';
+    $('near-retry').addEventListener('click', () => langaMine(false));
+    // Lista de zone vine din API; dacă încă nu a sosit, refacem bannerul când sosește
+    if (!opts && fatetePromise) fatetePromise.then(() => { if ($('near-retry') && $('f-directie').options.length > 1) nearFallback(msg); });
+    const z = $('near-zona');
+    if (z) z.addEventListener('change', () => {
+      if (!z.value) return;
+      $('f-directie').value = z.value;
+      readForm(); refresh();
+      banner.hidden = true;
+    });
   }
 
   // Câte partizi (cu filtrele curente) sunt la mai puțin de RAZA_KM de utilizator
@@ -627,11 +664,12 @@
   // Pe desktop, panoul de filtre e deschis implicit
   if (matchMedia('(min-width: 761px) and (min-height: 860px)').matches) { $('filters').classList.add('open'); $('filters-btn').setAttribute('aria-expanded', 'true'); }
   initMap();
-  loadFatete();
+  fatetePromise = loadFatete();
   App.medii().then((m) => { state.medii = m; if (state.items.length) renderList(true); });
   refresh();
   // Cerem locația: la „Partizi lângă mine" de pe prima pagină, sau automat dacă nu a refuzat înainte
   // (și dacă nu a venit cu un link cu filtre anume)
   if (params.get('langa') === '1') langaMine(false);
   else if (localStorage.getItem('rs_loc') !== 'refuz' && !location.search) langaMine(true);
+  else if (!location.search) nearFallback('Vrei să vezi partizile din jurul tău? Permite locația sau alege zona.');
 })();
