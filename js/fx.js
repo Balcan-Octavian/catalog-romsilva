@@ -8,11 +8,11 @@
 
   // Forme desenate în SVG (brad, copac rotund, frunze în culori diferite)
   const svg = (inner, vb) => '<svg viewBox="' + (vb || '0 0 24 24') + '" width="1em" height="1em" aria-hidden="true">' + inner + '</svg>';
-  const brad = svg('<path d="M12 1l7 9h-4l5 8H4l5-8H5z" fill="#2f7a4b"/><rect x="10.5" y="17" width="3" height="6" fill="#8a5a2b"/>');
-  const copac = svg('<circle cx="12" cy="9" r="7.5" fill="#3f9a5c"/><rect x="10.5" y="14" width="3" height="9" fill="#8a5a2b"/>');
+  const brad = svg('<path d="M12 1l7 9h-4l5 8H4l5-8H5z" fill="none" stroke="#3F5E2C" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 17v6" stroke="#B5532E" stroke-width="1.4"/>');
+  const copac = svg('<circle cx="12" cy="9" r="7" fill="none" stroke="#3F5E2C" stroke-width="1.4"/><path d="M12 16v7" stroke="#B5532E" stroke-width="1.4"/>');
   const frunza = (c) => svg('<path d="M4 20C4 10 10 4 21 3c0 11-6 17-15 17z" fill="' + c + '"/><path d="M4 20l10-10" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>');
-  const TREES = [brad, copac, brad, frunza('#4caf50'), frunza('#7cb342')];
-  const LEAVES = [frunza('#4caf50'), frunza('#d98b2b'), frunza('#7cb342'), frunza('#c0582b')];
+  const TREES = [brad, copac, brad, frunza('#3F5E2C'), frunza('#6E8A4A')];
+  const LEAVES = [frunza('#3F5E2C'), frunza('#B5532E'), frunza('#6E8A4A'), frunza('#C9824F')];
   const MAX = 30;           // câte elemente pot fi pe ecran simultan
   let alive = 0;
   let last = { x: 0, y: 0, t: 0 };
@@ -23,7 +23,7 @@
   document.addEventListener('DOMContentLoaded', () => document.body.appendChild(layer));
 
   function spawn(x, y, char, cls, dx, dy) {
-    if (alive >= MAX) return;
+    if (alive >= MAX || (window.App && App.Motion.off())) return;
     const el = document.createElement('span');
     el.className = 'fx ' + cls;
     el.innerHTML = char;

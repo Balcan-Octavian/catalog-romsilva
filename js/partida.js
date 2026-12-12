@@ -190,13 +190,13 @@
     map.on('load', () => {
       if (p.contur) {
         map.addSource('contur', { type: 'geojson', data: { type: 'Feature', geometry: p.contur, properties: {} } });
-        map.addLayer({ id: 'contur-f', type: 'fill', source: 'contur', paint: { 'fill-color': '#2f7a4b', 'fill-opacity': 0.25 } });
-        map.addLayer({ id: 'contur-l', type: 'line', source: 'contur', paint: { 'line-color': '#12321f', 'line-width': 2 } });
+        map.addLayer({ id: 'contur-f', type: 'fill', source: 'contur', paint: { 'fill-color': '#3F5E2C', 'fill-opacity': 0.25 } });
+        map.addLayer({ id: 'contur-l', type: 'line', source: 'contur', paint: { 'line-color': '#26291C', 'line-width': 2 } });
       }
-      new maplibregl.Marker({ color: tipCod(p.tip_vanzare) === 'fasonat' ? '#a0662d' : '#2f7a4b' }).setLngLat(p.punct).addTo(map);
+      new maplibregl.Marker({ color: tipCod(p.tip_vanzare) === 'fasonat' ? '#B5532E' : '#3F5E2C' }).setLngLat(p.punct).addTo(map);
       if (p.platforma && coordValide(p.platforma)) {
         const el = document.createElement('div');
-        el.style.cssText = 'width:16px;height:16px;background:#8a5a2b;border:2px solid #fff;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.3)';
+        el.style.cssText = 'width:16px;height:16px;background:#B5532E;border:2px solid #fff;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.3)';
         el.title = 'Platforma primară';
         new maplibregl.Marker({ element: el }).setLngLat(p.platforma).addTo(map);
         const b = new maplibregl.LngLatBounds(p.punct, p.punct).extend(p.platforma);
