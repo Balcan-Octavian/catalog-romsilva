@@ -453,6 +453,12 @@
       state.geoCount = features.length;
       state.geoFeatures = features;
       renderNear();
+      // Cu filtre active și puține rezultate, centrăm harta pe ele
+      if (mapReady && !state.doarHarta && !state.eu && Object.keys(state.filtre).length && features.length && features.length < 3000) {
+        const b = new maplibregl.LngLatBounds(features[0].geometry.coordinates, features[0].geometry.coordinates);
+        features.forEach((f) => b.extend(f.geometry.coordinates));
+        map.fitBounds(b, { padding: 50, maxZoom: 11, duration: 600 });
+      }
       setGeo({ type: 'FeatureCollection', features });
       $('map-count').innerHTML = '<b>' + fmt.num(features.length) + '</b> partizi pe hartă';
       renderNoGeo();
