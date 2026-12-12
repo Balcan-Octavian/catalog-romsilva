@@ -21,9 +21,9 @@
   const isCatalog = () => !!document.querySelector('.catalog');
 
   // ---------- Culoarea fundalului ----------
-  // amestec între fundalul salvie (#DDE5CF) și un verde-salvie mai plin
+  // amestec între #f6f8f7 (alb-gri) și #cfe9c9 (verde deschis)
   function bgColor(p) {
-    const a = [221, 229, 207], b = [200, 214, 176];  // #DDE5CF -> #C8D6B0
+    const a = [246, 248, 247], b = [207, 233, 201];
     return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * p)).join(',') + ')';
   }
   function applyBg() { document.documentElement.style.setProperty('--bg', bgColor(prog())); }
@@ -62,12 +62,12 @@
     can.setAttribute('aria-label', 'Udă grădina');
     can.innerHTML =
       '<svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true">' +
-        '<path d="M14 18 h26 a4 4 0 0 1 4 4 v16 a6 6 0 0 1 -6 6 h-18 a6 6 0 0 1 -6 -6 z" fill="#3F5E2C"/>' +
-        '<path d="M44 24 L60 12 l3 3 L46 32 z" fill="#4F6F3A"/>' +
-        '<rect x="58" y="9" width="6" height="8" rx="2" transform="rotate(-37 61 13)" fill="#26291C"/>' +
-        '<path d="M18 18 q9 -14 18 0" fill="none" stroke="#4F6F3A" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M14 26 q-10 2 -8 12" fill="none" stroke="#4F6F3A" stroke-width="4" stroke-linecap="round"/>' +
-        '<rect x="18" y="28" width="18" height="4" rx="2" fill="#B5532E"/>' +
+        '<path d="M14 18 h26 a4 4 0 0 1 4 4 v16 a6 6 0 0 1 -6 6 h-18 a6 6 0 0 1 -6 -6 z" fill="#2f7a4b"/>' +
+        '<path d="M44 24 L60 12 l3 3 L46 32 z" fill="#245e3b"/>' +
+        '<rect x="58" y="9" width="6" height="8" rx="2" transform="rotate(-37 61 13)" fill="#1b4a2e"/>' +
+        '<path d="M18 18 q9 -14 18 0" fill="none" stroke="#245e3b" stroke-width="4" stroke-linecap="round"/>' +
+        '<path d="M14 26 q-10 2 -8 12" fill="none" stroke="#245e3b" stroke-width="4" stroke-linecap="round"/>' +
+        '<rect x="18" y="28" width="18" height="4" rx="2" fill="#7fbf8e"/>' +
       '</svg>';
     document.body.appendChild(can);
 
@@ -89,7 +89,6 @@
     window.addEventListener('resize', resize);
     if (reduce) { draw(0); return; }   // fără animație: doar iarba statică
     requestAnimationFrame(loop);
-    document.addEventListener('motion-change', () => draw(0));
   });
 
   function updateLabel() {
@@ -132,15 +131,10 @@
     return { x: r.left + 4, y: r.top + r.height * 0.25 };
   }
 
-  let lastT = 0, acc = 0, lastStatic = 0, drawnStatic = false;
+  let lastT = 0, acc = 0;
   function loop(t) {
     requestAnimationFrame(loop);
     if (document.hidden) return;
-    // Animațiile oprite: iarba rămâne statică, fără ploaie
-    if (window.App && App.Motion.off()) { if (!drawnStatic) { draw(0); drawnStatic = true; } return; }
-    drawnStatic = false;
-    // Iarba crește încet; o redesenăm des doar când plouă
-    if (rainBoost <= 0 && drops.length === 0) { if (t - lastStatic < 1000) return; lastStatic = t; draw(0); return; }
     // ~30 fps sunt suficiente pentru un fundal, economisim bateria
     acc += t - lastT; lastT = t;
     if (acc < 33) return;
@@ -155,9 +149,9 @@
     // „Pământul" verde care urcă: un gradient de jos până unde a ajuns iarba
     const top = H * (1 - p * 0.92);
     const g = ctx.createLinearGradient(0, top - 40, 0, H);
-    g.addColorStop(0, 'rgba(110,138,74,0)');
-    g.addColorStop(0.25, 'rgba(110,138,74,' + (0.08 + p * 0.08) + ')');
-    g.addColorStop(1, 'rgba(63,94,44,' + (0.14 + p * 0.14) + ')');
+    g.addColorStop(0, 'rgba(120,190,110,0)');
+    g.addColorStop(0.25, 'rgba(120,190,110,' + (0.10 + p * 0.10) + ')');
+    g.addColorStop(1, 'rgba(70,150,80,' + (0.18 + p * 0.17) + ')');
     ctx.fillStyle = g;
     ctx.fillRect(0, top - 40, W, H - top + 40);
 
@@ -168,9 +162,9 @@
       const grow = Math.min(1, (p - b.t) * 12 + 0.15); // un fir nou crește în câteva secunde
       const y = b.yRel * H;
       const h = b.h * grow * (0.7 + p * 0.5);
-      const sway = time ? Math.sin(time * 1.2 + b.phase) * 3 * grow : 0;
-      ctx.strokeStyle = 'hsla(' + (b.hue - 10) + ',32%,' + (b.light - 4) + '%,0.5)';
-      ctx.lineWidth = 1.6;
+      const sway = Math.sin(time * 1.6 + b.phase) * 4 * grow;
+      ctx.strokeStyle = 'hsla(' + b.hue + ',55%,' + b.light + '%,0.55)';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(b.x, y);
       ctx.quadraticCurveTo(b.x + b.lean * h * 0.5, y - h * 0.6, b.x + b.lean * h + sway, y - h);
@@ -179,14 +173,14 @@
 
     if (reduce || !can) return;
 
-    // Ploaia din stropitoare: doar după click pe stropitoare (nu continuu)
+    // Ploaia din stropitoare: picături care cad în evantai spre stânga-jos
     const s = spout();
-    const rate = rainBoost > 0 ? (mobile ? 3 : 5) + Math.round(rainBoost * 8) : 0;
+    const rate = (mobile ? 2 : 3) + Math.round(rainBoost * 8);
     for (let i = 0; i < rate; i++) {
       drops.push({ x: s.x, y: s.y, vx: -1.5 - Math.random() * 3.5, vy: 1 + Math.random() * 2, life: 0 });
     }
     rainBoost = Math.max(0, rainBoost - 0.02);
-    ctx.strokeStyle = 'rgba(90,120,150,0.65)';
+    ctx.strokeStyle = 'rgba(60,130,215,0.7)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     const ground = H * (1 - p * 0.92) + 20;
