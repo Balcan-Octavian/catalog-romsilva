@@ -415,3 +415,31 @@ mark.hit { background: #ffe08a; color: #12321f; border-radius: 3px; padding: 0 2
 .near-banner[hidden] { display: none; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(26,115,232,.5); } 100% { box-shadow: 0 0 0 14px rgba(26,115,232,0); } }
 .near-banner .dot-live { width: 10px; height: 10px; border-radius: 50%; background: #1a73e8; animation: pulse 1.4s infinite; display: inline-block; flex: none; }
+
+/* ============ Grădina (stropitoare + iarbă) ============ */
+body { transition: background-color 1s linear; }
+.garden-canvas { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.watering-can {
+  position: fixed; right: 14px; top: calc(var(--nav-h) + 10px); z-index: 45;
+  border: 0; background: rgba(255,255,255,.85); border-radius: 14px; padding: 4px 6px;
+  box-shadow: var(--shadow); cursor: pointer; transform: rotate(-12deg); transform-origin: 70% 60%;
+  animation: can-tilt 4s ease-in-out infinite;
+}
+.watering-can:hover { background: #fff; }
+.watering-can.pour { animation: can-pour .9s ease; }
+@keyframes can-tilt { 50% { transform: rotate(-20deg); } }
+@keyframes can-pour { 0% { transform: rotate(-12deg); } 40% { transform: rotate(-40deg) translateX(-4px); } 100% { transform: rotate(-12deg); } }
+.garden-label {
+  position: fixed; right: 14px; top: calc(var(--nav-h) + 66px); z-index: 45;
+  font-size: .75rem; font-weight: 700; color: var(--green-800);
+  background: rgba(255,255,255,.85); padding: 2px 8px; border-radius: 999px; pointer-events: none;
+}
+@media (max-width: 760px) {
+  .watering-can { right: 8px; top: calc(var(--nav-h) + 6px); padding: 2px 4px; }
+  .watering-can svg { width: 46px; height: 34px; }
+  .garden-label { right: 8px; top: calc(var(--nav-h) + 48px); font-size: .68rem; }
+}
+@media (prefers-reduced-motion: reduce) { .watering-can { animation: none; } }
+/* Pe pagina de start stropitoarea stă peste hero-ul verde, așa că îi dăm fundal alb */
+.watering-can svg { transform: scaleX(-1); display: block; }
+@media (max-width: 760px) { main.container > h1, .detail-head h1 { padding-right: 64px; } }
