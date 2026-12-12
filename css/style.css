@@ -191,7 +191,8 @@ section { margin-top: 32px; }
   width: 100%; min-height: 42px; border-radius: 10px; border: 1px solid var(--line);
   padding: 0 12px 0 36px; background: var(--bg);
 }
-.searchbar .search-input::before { content: "🔎"; position: absolute; left: 11px; top: 11px; font-size: .9rem; opacity: .6; }
+.searchbar .search-input::before { content: ""; position: absolute; left: 11px; top: 13px; width: 16px; height: 16px; opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d2420' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat center / contain; }
 .filters-toggle { position: relative; }
 .filters-toggle .badge { position: absolute; top: -6px; right: -6px; }
 
@@ -381,7 +382,8 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
 .lot, .card, .kpi, .stat { transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
 .lot { position: relative; overflow: hidden; }
 .lot::after {
-  content: "🌲"; position: absolute; right: 10px; bottom: -30px; font-size: 1.6rem;
+  content: ""; position: absolute; right: 10px; bottom: -34px; width: 26px; height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M12 1l7 9h-4l5 8H4l5-8H5z' fill='%232f7a4b'/%3E%3Crect x='10.5' y='18' width='3' height='9' fill='%238a5a2b'/%3E%3C/svg%3E") no-repeat center / contain;
   transition: bottom .25s ease, transform .25s ease; transform: scale(.6); opacity: .9; pointer-events: none;
 }
 @media (hover: hover) {
@@ -468,3 +470,13 @@ body { transition: background-color 1s linear; }
 .donate-card p { flex: 1; }
 @media (max-width: 760px) { .nav-links a { font-size: .66rem; } }
 @media (max-width: 760px) { .hero h1 { padding-right: 60px; } }
+/* Iconițe SVG */
+.ic { display: inline-block; vertical-align: -0.15em; flex: none; }
+.nav-icon .ic { width: 18px; height: 18px; }
+@media (max-width: 760px) { .nav-icon .ic { width: 22px; height: 22px; } }
+.brand-logo .ic { width: 24px; height: 24px; color: #7fbf8e; }
+.icon-btn .ic { width: 18px; height: 18px; }
+.icon-btn.on .ic { color: #d99a00; }
+.state-icon .ic { width: 40px; height: 40px; color: var(--green-600); }
+.state-icon { font-weight: 800; color: var(--green-600); }
+.state-error .state-icon { color: var(--bad); }

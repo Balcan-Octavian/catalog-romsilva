@@ -10,11 +10,11 @@
   function renderFavs() {
     const favs = Store.favorite();
     const sel = Store.comparatie();
-    document.getElementById('fav-title').textContent = '★ Favorite (' + favs.length + ')';
+    document.getElementById('fav-title').textContent = 'Favorite (' + favs.length + ')';
     document.getElementById('csv-btn').disabled = !favs.length;
     document.getElementById('clear-btn').disabled = !favs.length;
     if (!favs.length) {
-      UI.empty(favsEl, 'Nu ai salvat încă nicio partidă', 'Apasă ☆ pe o partidă din catalog ca s-o regăsești aici.', '<a class="btn" href="catalog.html">Caută partizi</a>');
+      UI.empty(favsEl, 'Nu ai salvat încă nicio partidă', 'Apasă steluța de pe o partidă din catalog ca s-o regăsești aici.', '<a class="btn" href="catalog.html">Caută partizi</a>');
       return;
     }
     favsEl.innerHTML = favs.map((f) => {
@@ -24,16 +24,16 @@
         '<input type="checkbox" data-cmp="' + esc(f.id) + '" ' + (on ? 'checked' : '') + ' aria-label="Compară ' + esc(f.cod) + '">' +
         '<div>' +
           '<div class="lot-title"><a href="partida.html?id=' + encodeURIComponent(f.id) + '">' + esc(App.ocol(f.ocol)) + ' · ' + esc(f.cod) + '</a></div>' +
-          '<div class="lot-sub">DS ' + esc(f.directie || '–') + (dist !== null ? ' · 📍 ' + fmt.km(dist) : '') + '</div>' +
+          '<div class="lot-sub">DS ' + esc(f.directie || '–') + (dist !== null ? ' · la ' + fmt.km(dist) : '') + '</div>' +
           '<div class="lot-nums" style="margin-top:4px"><b>' + fmt.mc(f.volum_mc) + '</b><b>' + fmt.pret(f.pret_lei_mc) + '</b>' +
             '<span class="chip ' + (f.tip_vanzare === 'fasonat' ? 'chip-wood' : '') + '">' + esc(tipLabel(f.tip_vanzare)) + '</span>' +
             (f.specie_principala ? '<span class="chip">' + esc(f.specie_principala) + '</span>' : '<span class="chip chip-unknown">specie necunoscută</span>') +
-            (f.zone && f.zone.length ? '<span class="chip chip-warn">⚠ ' + esc(f.zone.map(zonaLabel).join(', ')) + '</span>' : '') +
+            (f.zone && f.zone.length ? '<span class="chip chip-warn">' + esc(f.zone.map(zonaLabel).join(', ')) + '</span>' : '') +
           '</div>' +
           '<label class="sr-only" for="nota-' + esc(f.id) + '">Notă</label>' +
           '<textarea id="nota-' + esc(f.id) + '" data-nota="' + esc(f.id) + '" rows="1" placeholder="Notă personală (ex. de văzut drumul de acces)">' + esc(f.nota || '') + '</textarea>' +
         '</div>' +
-        '<button class="icon-btn on" type="button" data-del="' + esc(f.id) + '" title="Scoate de la favorite" aria-label="Scoate de la favorite">★</button>' +
+        '<button class="icon-btn on" type="button" data-del="' + esc(f.id) + '" title="Scoate de la favorite" aria-label="Scoate de la favorite">' + App.icon('star', { fill: true }) + '</button>' +
       '</div>';
     }).join('');
   }
@@ -56,7 +56,8 @@
   });
   favsEl.addEventListener('input', debounce((e) => { if (e.target.dataset.nota) Store.setNota(e.target.dataset.nota, e.target.value); }, 400));
   favsEl.addEventListener('click', (e) => {
-    const id = e.target.dataset && e.target.dataset.del;
+    const b = e.target.closest('[data-del]');
+    const id = b && b.dataset.del;
     if (!id) return;
     Store.removeFav(id);
     Store.setCompare(Store.comparatie().filter((x) => x !== id));
@@ -134,13 +135,13 @@
     const by = (fn, dir) => ps.filter((p) => fn(p) !== null && fn(p) !== undefined).sort((a, b) => dir * (fn(a) - fn(b)))[0];
     const ieftin = by((p) => p.pret_lei_mc, 1);
     const mare = by((p) => p.volum_mc, -1);
-    if (ieftin) lines.push('💰 Cel mai mic preț pe m³: <b>' + esc(ieftin.cod) + '</b> (' + fmt.pret(ieftin.pret_lei_mc) + ').');
-    if (mare) lines.push('🪵 Cel mai mare volum: <b>' + esc(mare.cod) + '</b> (' + fmt.mc(mare.volum_mc) + ').');
+    if (ieftin) lines.push('Cel mai mic preț pe m³: <b>' + esc(ieftin.cod) + '</b> (' + fmt.pret(ieftin.pret_lei_mc) + ').');
+    if (mare) lines.push('Cel mai mare volum: <b>' + esc(mare.cod) + '</b> (' + fmt.mc(mare.volum_mc) + ').');
     const libere = ps.filter((p) => !p.restrictii || p.restrictii.nivel === 'fara_restrictii_de_zona');
-    if (libere.length && libere.length < ps.length) lines.push('✅ Fără restricții de zonă: <b>' + libere.map((p) => esc(p.cod)).join(', ') + '</b>.');
+    if (libere.length && libere.length < ps.length) lines.push('Fără restricții de zonă: <b>' + libere.map((p) => esc(p.cod)).join(', ') + '</b>.');
     if (eu) {
       const aproape = by((p) => coordValide(p.punct) ? distantaKm(eu, p.punct) : null, 1);
-      if (aproape) lines.push('📍 Cea mai apropiată: <b>' + esc(aproape.cod) + '</b> (' + fmt.km(distantaKm(eu, aproape.punct)) + ').');
+      if (aproape) lines.push('Cea mai apropiată: <b>' + esc(aproape.cod) + '</b> (' + fmt.km(distantaKm(eu, aproape.punct)) + ').');
     }
     document.getElementById('verdict').innerHTML = lines.length ? '<h3>Pe scurt</h3><ul>' + lines.map((l) => '<li>' + l + '</li>').join('') + '</ul>' : '';
   }
@@ -155,7 +156,7 @@
     e.target.textContent = 'Se caută poziția…';
     navigator.geolocation.getCurrentPosition((pos) => {
       eu = [pos.coords.longitude, pos.coords.latitude];
-      e.target.textContent = '📍 Distanța e afișată';
+      e.target.textContent = 'Distanța e afișată';
       renderAll();
     }, () => { e.target.textContent = 'Acces la locație refuzat'; }, { enableHighAccuracy: true, timeout: 10000 });
   });

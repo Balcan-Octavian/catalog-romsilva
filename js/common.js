@@ -117,7 +117,7 @@
         toast('Scoasă de la favorite');
       } else {
         favs.unshift(Object.assign(rezumat(p), { adaugat: new Date().toISOString(), nota: '' }));
-        toast('Salvată la favorite ★');
+        toast('Salvată la favorite');
       }
       writeLS('rs_favorite', favs);
       return this.isFav(p.id);
@@ -178,24 +178,50 @@
       el.innerHTML = '<div class="state"><div class="spinner" aria-hidden="true"></div><p>' + esc(text || 'Se încarcă…') + '</p></div>';
     },
     empty(el, title, hint, actionHtml) {
-      el.innerHTML = '<div class="state"><div class="state-icon" aria-hidden="true">🌲</div><h3>' + esc(title) + '</h3>' +
+      el.innerHTML = '<div class="state"><div class="state-icon" aria-hidden="true">' + icon('tree') + '</div><h3>' + esc(title) + '</h3>' +
         (hint ? '<p>' + esc(hint) + '</p>' : '') + (actionHtml || '') + '</div>';
     },
     error(el, err, onRetry) {
-      el.innerHTML = '<div class="state state-error" role="alert"><div class="state-icon" aria-hidden="true">⚠️</div>' +
+      el.innerHTML = '<div class="state state-error" role="alert"><div class="state-icon" aria-hidden="true">!</div>' +
         '<h3>Nu am putut încărca datele</h3><p>' + esc(err && err.message ? err.message : err) + '</p>' +
         (onRetry ? '<button class="btn" type="button">Încearcă din nou</button>' : '') + '</div>';
       if (onRetry) el.querySelector('button').addEventListener('click', onRetry);
     },
   };
 
+
+  // ---------- Iconițe SVG (în loc de emoji) ----------
+  // Desene simple, cu linie, care iau culoarea textului (currentColor).
+  const ICON_PATHS = {
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    chart: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
+    star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+    leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    scale: '<path d="M12 4v16"/><path d="M7 20h10"/><path d="M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0z"/><path d="M19 7l-3 6a3 3 0 0 0 6 0z"/>',
+    filter: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+    list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+    map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/>',
+    nav: '<path d="M3 11l18-8-8 18-2-8z"/>',
+    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+    download: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    tree: '<path d="M12 2l6 8h-3l4 6H5l4-6H6z"/><path d="M12 16v6"/>',
+    heart: '<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
+  };
+  function icon(name, opts) {
+    const fill = opts && opts.fill ? 'currentColor' : 'none';
+    return '<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="' + fill + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON_PATHS[name] + '</svg>';
+  }
+
   // ---------- Navigație ----------
   const PAGES = [
-    { href: 'index.html', label: 'Acasă', icon: '🏠' },
-    { href: 'catalog.html', label: 'Caută', icon: '🔎' },
-    { href: 'directii.html', label: 'Pe direcții', icon: '📊' },
-    { href: 'favorite.html', label: 'Favorite', icon: '★', badge: true },
-    { href: 'defrisari.html', label: 'Pădurea', icon: '💚' },
+    { href: 'index.html', label: 'Acasă', icon: 'home' },
+    { href: 'catalog.html', label: 'Caută', icon: 'search' },
+    { href: 'directii.html', label: 'Pe direcții', icon: 'chart' },
+    { href: 'favorite.html', label: 'Favorite', icon: 'star', badge: true },
+    { href: 'defrisari.html', label: 'Pădurea', icon: 'leaf' },
   ];
 
   function renderNav() {
@@ -204,12 +230,12 @@
     if (!nav) return;
     const nFav = Store.favorite().length;
     nav.innerHTML =
-      '<a class="brand" href="index.html"><span class="brand-logo" aria-hidden="true">🪵</span><span>Lemn de vânzare</span></a>' +
+      '<a class="brand" href="index.html"><span class="brand-logo" aria-hidden="true">' + icon('tree') + '</span><span>Lemn de vânzare</span></a>' +
       '<div class="nav-links">' +
       PAGES.map((p) => {
         const active = here === p.href || (here === 'partida.html' && p.href === 'catalog.html');
         return '<a href="' + p.href + '"' + (active ? ' class="active" aria-current="page"' : '') + '>' +
-          '<span class="nav-icon" aria-hidden="true">' + p.icon + '</span><span class="nav-label">' + p.label + '</span>' +
+          '<span class="nav-icon" aria-hidden="true">' + icon(p.icon) + '</span><span class="nav-label">' + p.label + '</span>' +
           (p.badge && nFav ? '<span class="badge">' + nFav + '</span>' : '') + '</a>';
       }).join('') +
       '</div>';
@@ -258,5 +284,5 @@
     return 'https://www.google.com/maps/dir/?api=1&destination=' + punct[1] + ',' + punct[0];
   }
 
-  window.App = { ocol, fmt, esc, tipCod, tipLabel, zonaLabel, ZONE, NIVEL, TIP_VANZARE, cheie, coordValide, distantaKm, Store, UI, toast, difPret, difBadge, medii, linkNavigatie, rezumat };
+  window.App = { icon, ocol, fmt, esc, tipCod, tipLabel, zonaLabel, ZONE, NIVEL, TIP_VANZARE, cheie, coordValide, distantaKm, Store, UI, toast, difPret, difBadge, medii, linkNavigatie, rezumat };
 })();

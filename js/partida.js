@@ -52,9 +52,9 @@
           '</div>' +
         '</div>' +
         '<div class="detail-actions">' +
-          '<button class="btn ' + (fav ? '' : 'btn-outline') + '" id="fav-btn" type="button" aria-pressed="' + fav + '">' + (fav ? '★ La favorite' : '☆ Salvează') + '</button>' +
-          '<button class="btn btn-outline" id="cmp-btn" type="button" aria-pressed="' + cmp + '">' + (cmp ? '⚖︎ În comparație' : '⚖︎ Compară') + '</button>' +
-          (areLoc ? '<a class="btn btn-outline" target="_blank" rel="noopener" href="' + linkNavigatie(p.platforma && coordValide(p.platforma) ? p.platforma : p.punct) + '">🧭 Navighează</a>' : '') +
+          '<button class="btn ' + (fav ? '' : 'btn-outline') + '" id="fav-btn" type="button" aria-pressed="' + fav + '">' + App.icon('star', { fill: fav }) + ' ' + (fav ? 'La favorite' : 'Salvează') + '</button>' +
+          '<button class="btn btn-outline" id="cmp-btn" type="button" aria-pressed="' + cmp + '">' + App.icon('scale') + ' ' + (cmp ? 'În comparație' : 'Compară') + '</button>' +
+          (areLoc ? '<a class="btn btn-outline" target="_blank" rel="noopener" href="' + linkNavigatie(p.platforma && coordValide(p.platforma) ? p.platforma : p.punct) + '">' + App.icon('nav') + ' Navighează</a>' : '') +
         '</div>' +
       '</div>' +
 
@@ -64,11 +64,11 @@
         stat('Valoare estimată', fmt.lei(valoare), '<span class="muted">volum × preț de pornire</span>') +
         (mSp ? stat('Media speciei', fmt.pret(mSp), difBadge(difPret(p.pret_lei_mc, mSp), p.specie_principala.toLowerCase())) : '') +
         '<div class="stat" id="dist-stat"><div class="l">Distanța de tine</div><div class="v" id="dist-v">' +
-          (areLoc ? '<button class="btn btn-sm btn-outline" id="dist-btn" type="button">📍 Calculează</button>' : '–') + '</div></div>' +
+          (areLoc ? '<button class="btn btn-sm btn-outline" id="dist-btn" type="button">' + App.icon('pin') + ' Calculează</button>' : '–') + '</div></div>' +
       '</div>' +
 
       '<div class="banner ' + niv.cls + '">' +
-        (r.nivel === 'interzis' ? '⛔ ' : r.nivel === 'conditionat' ? '⚠️ ' : '✅ ') + esc(niv.text) +
+        esc(niv.text) +
         (zp.straturi.length ? ': atinge ' + esc(zp.straturi.map(zonaLabel).join(', ')) + (zp.procent ? ' (' + fmt.pct(zp.procent) + ' din contur)' : '') : '') +
         (r.nota ? '<div class="small" style="font-weight:400;margin-top:4px">' + esc(r.nota) + '</div>' : '') +
       '</div>' +
@@ -78,8 +78,8 @@
           '<h2>Locație</h2>' +
           (areLoc ? '<div class="mini-map" id="mini-map" role="region" aria-label="Harta partizii"></div>' +
             '<p class="small muted">Punct: ' + p.punct[1].toFixed(5) + ', ' + p.punct[0].toFixed(5) +
-            (p.platforma && coordValide(p.platforma) ? ' · 🟫 platforma primară marcată pe hartă' : '') + '</p>'
-            : '<div class="state"><div class="state-icon">📍</div><p>Partida nu are coordonate valide în sursă. Folosește ocolul silvic și documentele pentru localizare.</p></div>') +
+            (p.platforma && coordValide(p.platforma) ? ' · pătratul maro = platforma primară' : '') + '</p>'
+            : '<div class="state"><div class="state-icon">' + App.icon('pin') + '</div><p>Partida nu are coordonate valide în sursă. Folosește ocolul silvic și documentele pentru localizare.</p></div>') +
         '</div>' +
         '<div class="card">' +
           '<h2>Specii</h2>' + speciiHtml(p) +
@@ -93,12 +93,12 @@
 
     document.getElementById('fav-btn').addEventListener('click', (e) => {
       const on = Store.toggleFav(p);
-      e.target.textContent = on ? '★ La favorite' : '☆ Salvează';
-      e.target.classList.toggle('btn-outline', !on);
+      e.currentTarget.innerHTML = App.icon('star', { fill: on }) + ' ' + (on ? 'La favorite' : 'Salvează');
+      e.currentTarget.classList.toggle('btn-outline', !on);
     });
     document.getElementById('cmp-btn').addEventListener('click', (e) => {
       const on = Store.toggleCompare(p);
-      e.target.textContent = on ? '⚖︎ În comparație' : '⚖︎ Compară';
+      e.currentTarget.innerHTML = App.icon('scale') + ' ' + (on ? 'În comparație' : 'Compară');
       if (on && Store.comparatie().length >= 2) App.toast('Vezi comparația în pagina Favorite');
     });
     const db = document.getElementById('dist-btn');
@@ -118,7 +118,7 @@
 
   function speciiHtml(p) {
     if (!p.specii || !p.specii.length) {
-      return '<div class="state" style="padding:20px"><div class="state-icon">❔</div><h3>Specie necunoscută</h3>' +
+      return '<div class="state" style="padding:20px"><div class="state-icon">?</div><h3>Specie necunoscută</h3>' +
         '<p>Pentru această partidă catalogul nu indică speciile. Ele se cunosc doar când partida poate fi legată de un act de punere în valoare (APV) 2026. ' +
         'Consultă documentele licitației.</p></div>';
     }
@@ -138,7 +138,7 @@
 
   function zoneHtml(p) {
     const ints = p.intersectii || [];
-    if (!ints.length) return '<p>✅ Partida nu atinge nicio zonă protejată cunoscută.</p>';
+    if (!ints.length) return '<p>Partida nu atinge nicio zonă protejată cunoscută.</p>';
     const reguli = (p.restrictii && p.restrictii.reguli) || [];
     return ints.map((z) => {
       const rr = z.restrictie;
@@ -178,7 +178,7 @@
     return '<dl class="kv">' + rows.filter((r) => r[1] !== null && r[1] !== undefined && r[1] !== '').map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>' +
       '<h3 style="margin-top:16px">Documente</h3>' +
       (docs.length ? '<ul>' + docs.map((d) => /^https?:\/\//.test(d.url)
-        ? '<li><a href="' + esc(d.url) + '" target="_blank" rel="noopener">📄 ' + esc(d.tip || 'Document') + '</a></li>'
+        ? '<li><a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + App.icon('doc') + ' ' + esc(d.tip || 'Document') + '</a></li>'
         : '<li>' + esc(d.tip) + '</li>').join('') + '</ul>'
         : '<p class="muted">Nu există documente publice atașate.</p>');
   }

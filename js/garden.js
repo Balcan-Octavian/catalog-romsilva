@@ -94,7 +94,7 @@
   function updateLabel() {
     if (!label) return;
     const p = prog();
-    label.textContent = p >= 1 ? '🌳 Grădina e completă!' : '🌱 Grădina ta: ' + Math.round(p * 100) + '%';
+    label.textContent = p >= 1 ? 'Grădina e completă!' : 'Grădina ta: ' + Math.round(p * 100) + '%';
   }
 
   function resize() {

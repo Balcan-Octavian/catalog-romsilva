@@ -6,8 +6,13 @@
 (function () {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const TREES = ['🌲', '🌳', '🌲', '🌿', '🍃'];
-  const LEAVES = ['🍃', '🍂', '🌿', '🍁'];
+  // Forme desenate în SVG (brad, copac rotund, frunze în culori diferite)
+  const svg = (inner, vb) => '<svg viewBox="' + (vb || '0 0 24 24') + '" width="1em" height="1em" aria-hidden="true">' + inner + '</svg>';
+  const brad = svg('<path d="M12 1l7 9h-4l5 8H4l5-8H5z" fill="#2f7a4b"/><rect x="10.5" y="17" width="3" height="6" fill="#8a5a2b"/>');
+  const copac = svg('<circle cx="12" cy="9" r="7.5" fill="#3f9a5c"/><rect x="10.5" y="14" width="3" height="9" fill="#8a5a2b"/>');
+  const frunza = (c) => svg('<path d="M4 20C4 10 10 4 21 3c0 11-6 17-15 17z" fill="' + c + '"/><path d="M4 20l10-10" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>');
+  const TREES = [brad, copac, brad, frunza('#4caf50'), frunza('#7cb342')];
+  const LEAVES = [frunza('#4caf50'), frunza('#d98b2b'), frunza('#7cb342'), frunza('#c0582b')];
   const MAX = 30;           // câte elemente pot fi pe ecran simultan
   let alive = 0;
   let last = { x: 0, y: 0, t: 0 };
@@ -21,7 +26,7 @@
     if (alive >= MAX) return;
     const el = document.createElement('span');
     el.className = 'fx ' + cls;
-    el.textContent = char;
+    el.innerHTML = char;
     el.style.left = x + 'px';
     el.style.top = y + 'px';
     el.style.setProperty('--dx', dx + 'px');
@@ -70,7 +75,7 @@
     box.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 14; i++) {
       const s = document.createElement('span');
-      s.textContent = LEAVES[i % LEAVES.length];
+      s.innerHTML = LEAVES[i % LEAVES.length];
       s.style.left = Math.random() * 100 + '%';
       s.style.animationDelay = (-Math.random() * 12) + 's';
       s.style.animationDuration = (9 + Math.random() * 8) + 's';
