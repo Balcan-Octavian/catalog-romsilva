@@ -480,3 +480,74 @@ body { transition: background-color 1s linear; }
 .state-icon .ic { width: 40px; height: 40px; color: var(--green-600); }
 .state-icon { font-weight: 800; color: var(--green-600); }
 .state-error .state-icon { color: var(--bad); }
+
+/* ============ Micro-interacțiuni ============ */
+/* Numere care cresc */
+.pop-in { animation: pop-in .5s cubic-bezier(.2,.8,.3,1.2); display: inline-block; }
+@keyframes pop-in { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 100% { opacity: 1; transform: none; } }
+
+/* Steluța / butoanele de favorite și comparație: pop + schimbarea iconiței */
+.pop { animation: like-pop .42s cubic-bezier(.2,.8,.3,1.4); }
+@keyframes like-pop { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 70% { transform: scale(.94); } 100% { transform: scale(1); } }
+.icon-btn .ic, .btn .ic { transition: transform .25s ease, color .25s ease; }
+.icon-btn.on .ic { transform: rotate(-12deg); }
+
+/* Toast: intră de jos cu puțin „resort", iese lin */
+#toast { display: flex; align-items: center; gap: 8px; transform: translateX(-50%) translateY(24px) scale(.96); transition: opacity .22s ease, transform .32s cubic-bezier(.2,.8,.3,1.2); }
+#toast.show { transform: translateX(-50%) translateY(0) scale(1); }
+.toast-check { flex: none; }
+.toast-check circle { fill: #2f7a4b; }
+.toast-check path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; }
+#toast.show .toast-check path { animation: draw .35s .12s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* Schelet de încărcare + apariția cardurilor pe rând */
+.skel-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 8px; background: #fff; }
+.skeleton { display: block; }
+.reveal-item { animation: reveal-up .38s ease both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes reveal-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Căutare: butonul ✕ și dizolvarea textului */
+.search-input input[type=search] { padding-right: 40px; }
+.search-input input[type=search]::-webkit-search-cancel-button { display: none; }
+.clear-btn {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; font-size: .9rem;
+}
+.clear-btn:hover { background: var(--green-100); color: var(--green-800); }
+.clear-btn[hidden] { display: none; }
+input.dissolve { transition: color .28s ease, filter .28s ease, letter-spacing .28s ease; color: transparent !important; filter: blur(3px); letter-spacing: .3em; }
+
+/* Bifa care se desenează singură */
+input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; flex: none;
+  border: 2px solid #9aa79f; border-radius: 6px; background: #fff; display: inline-grid; place-content: center; cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+input[type=checkbox]::after {
+  content: ""; width: 11px; height: 6px; border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff;
+  transform: translateY(-1px) rotate(-45deg); clip-path: inset(0 100% 0 0); transition: clip-path .28s ease .05s;
+}
+input[type=checkbox]:checked { background: var(--green-700); border-color: var(--green-700); }
+input[type=checkbox]:checked::after { clip-path: inset(0 0 0 0); }
+input[type=checkbox]:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+.fav-item input[type=checkbox] { width: 24px; height: 24px; }
+
+/* Eroare: tremurat scurt */
+.state-error, .shake { animation: shake .42s ease; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+input.invalid { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(--bad-bg) !important; }
+
+/* Titlul care apare cuvânt cu cuvânt */
+[data-reveal-words] .word { display: inline-block; animation: word-in .5s ease both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes word-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* „Află mai mult": săgeata se mișcă ușor la hover */
+.donate-more, .back-link { transition: letter-spacing .2s ease; }
+.donate-more:hover { letter-spacing: .02em; }
+.back-link:hover { transform: translateX(-3px); }
+.back-link { display: inline-block; transition: transform .2s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
+}

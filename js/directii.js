@@ -37,6 +37,7 @@
         }
       });
       renderInsights();
+      App.countUp(document.getElementById('insights'));
       renderTable();
       renderChart();
       renderMap();

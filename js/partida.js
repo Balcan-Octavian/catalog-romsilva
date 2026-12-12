@@ -110,6 +110,7 @@
       }, () => { db.textContent = 'Acces refuzat'; }, { enableHighAccuracy: true, timeout: 10000 });
     });
     if (areLoc) miniMap(p);
+    App.countUp(content);
   }
 
   function stat(l, v, s) {

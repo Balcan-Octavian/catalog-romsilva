@@ -7,7 +7,7 @@
   <meta name="description" content="Găsește, compară și urmărește partizile de lemn scoase la vânzare de Romsilva în 2026.">
   <meta name="theme-color" content="#12321f">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2l6 8h-3l4 6H5l4-6H6z' fill='%232f7a4b'/><rect x='11' y='16' width='2' height='6' fill='%238a5a2b'/></svg>">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
   <nav id="nav" aria-label="Navigație principală"></nav>
@@ -15,7 +15,7 @@
   <header class="hero">
     <div class="hero-inner hero-split">
       <div class="hero-main">
-      <h1>Găsește lemnul potrivit în catalogul Romsilva 2026</h1>
+      <h1 data-reveal-words>Găsește lemnul potrivit în catalogul Romsilva 2026</h1>
       <p>Romsilva scoate la licitație în fiecare an mii de <strong>partizi</strong> de lemn. Informațiile sunt împrăștiate în tabele și PDF-uri,
         iar un cumpărător pierde ore ca să afle ce e aproape de el, la ce preț și dacă se poate tăia. Aici le găsești pe hartă, le filtrezi în câteva secunde,
         le salvezi și le compari.</p>
@@ -92,11 +92,11 @@
 
   <footer class="site">ZebraHack 4.0 · Tema E „Lemn de vânzare" · date: Romsilva, MMAP, prin API-ul ZebraHack</footer>
 
-  <script src="js/config.js?v=7"></script>
-  <script src="js/api.js?v=7"></script>
-  <script src="js/common.js?v=7"></script>
-  <script src="js/fx.js?v=7"></script>
-  <script src="js/garden.js?v=7"></script>
+  <script src="js/config.js?v=10"></script>
+  <script src="js/api.js?v=10"></script>
+  <script src="js/common.js?v=10"></script>
+  <script src="js/fx.js?v=10"></script>
+  <script src="js/garden.js?v=10"></script>
   <script>
     // Cifre-cheie pe pagina de start, din /partizi/fatete
     (async function () {
@@ -112,6 +112,7 @@
           kpi(volCatalog ? (volCatalog >= 1e6 ? fmt.num1(volCatalog / 1e6) + ' mil. m³' : fmt.mc(volCatalog)) : '–', 'volum scos la vânzare') +
           kpi(fmt.num(f.cu_specii), 'partizi cu specie cunoscută') +
           kpi(volDisp && volCatalog ? fmt.pct((volCatalog / volDisp) * 100) : fmt.num(f.in_zona_oricare), volDisp && volCatalog ? 'din lemnul disponibil a ajuns în catalog' : 'ating o zonă protejată');
+        App.countUp(el);
       } catch (err) {
         App.UI.error(el, err, () => location.reload());
         el.style.display = 'block';

@@ -117,7 +117,7 @@
         toast('Scoasă de la favorite');
       } else {
         favs.unshift(Object.assign(rezumat(p), { adaugat: new Date().toISOString(), nota: '' }));
-        toast('Salvată la favorite');
+        toast('Salvată la favorite', 'ok');
       }
       writeLS('rs_favorite', favs);
       return this.isFav(p.id);
@@ -147,7 +147,7 @@
           favs.unshift(Object.assign(rezumat(p), { adaugat: new Date().toISOString(), nota: '' }));
           writeLS('rs_favorite', favs);
         }
-        toast('Adăugată la comparație (' + c.length + '/' + CONFIG.MAX_COMPARE + ')');
+        toast('Adăugată la comparație (' + c.length + '/' + CONFIG.MAX_COMPARE + ')', 'ok');
       }
       writeLS('rs_comparatie', c);
       return c.includes(p.id);
@@ -157,7 +157,8 @@
 
   // ---------- Notificare scurtă (toast) ----------
   let toastTimer;
-  function toast(msg) {
+  // tip: 'ok' = bifă verde care se desenează singură
+  function toast(msg, tip) {
     let el = document.getElementById('toast');
     if (!el) {
       el = document.createElement('div');
@@ -166,7 +167,11 @@
       el.setAttribute('aria-live', 'polite');
       document.body.appendChild(el);
     }
-    el.textContent = msg;
+    el.innerHTML = (tip === 'ok'
+      ? '<svg class="toast-check" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>'
+      : '') + '<span>' + esc(msg) + '</span>';
+    // repornim animația de intrare chiar dacă toast-ul e deja deschis
+    el.classList.remove('show'); void el.offsetWidth;
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
@@ -174,6 +179,12 @@
 
   // ---------- Stări: încărcare / gol / eroare ----------
   const UI = {
+    // Schelet de carduri cât se încarcă lista (mai liniștit decât un spinner)
+    skeleton(el, n) {
+      el.innerHTML = '<div aria-busy="true" aria-label="Se încarcă">' +
+        Array.from({ length: n || 5 }, () => '<div class="skel-card"><div class="skeleton" style="width:60%;height:16px"></div>' +
+          '<div class="skeleton" style="width:40%;height:12px;margin-top:8px"></div><div class="skeleton" style="width:80%;height:20px;margin-top:14px"></div></div>').join('') + '</div>';
+    },
     loading(el, text) {
       el.innerHTML = '<div class="state"><div class="spinner" aria-hidden="true"></div><p>' + esc(text || 'Se încarcă…') + '</p></div>';
     },
@@ -284,5 +295,30 @@
     return 'https://www.google.com/maps/dir/?api=1&destination=' + punct[1] + ',' + punct[0];
   }
 
-  window.App = { icon, ocol, fmt, esc, tipCod, tipLabel, zonaLabel, ZONE, NIVEL, TIP_VANZARE, cheie, coordValide, distantaKm, Store, UI, toast, difPret, difBadge, medii, linkNavigatie, rezumat };
+  // ---------- Numere care „cresc" de la 0 (number pop-in) ----------
+  // Caută primul număr din text (format românesc: 27.269 sau 6,3) și îl animă până la valoarea finală.
+  function countUp(root) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    (root || document).querySelectorAll('.kpi .v, .stat .v, .insight .v').forEach((el) => {
+      if (el.dataset.counted) return;
+      const txt = el.textContent;
+      const m = txt.match(/\d[\d.]*(,\d+)?/);
+      if (!m) return;
+      el.dataset.counted = '1';
+      const dec = m[1] ? m[1].length - 1 : 0;
+      const target = parseFloat(m[0].replace(/\./g, '').replace(',', '.'));
+      const nf = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      const before = txt.slice(0, m.index), after = txt.slice(m.index + m[0].length);
+      const t0 = performance.now(), dur = 900;
+      el.classList.add('pop-in');
+      (function step(t) {
+        const k = Math.min(1, (t - t0) / dur);
+        const e = 1 - Math.pow(1 - k, 3); // easeOutCubic
+        el.textContent = before + nf.format(target * e) + after;
+        if (k < 1) requestAnimationFrame(step); else el.textContent = txt;
+      })(t0);
+    });
+  }
+
+  window.App = { countUp, icon, ocol, fmt, esc, tipCod, tipLabel, zonaLabel, ZONE, NIVEL, TIP_VANZARE, cheie, coordValide, distantaKm, Store, UI, toast, difPret, difBadge, medii, linkNavigatie, rezumat };
 })();

@@ -85,3 +85,23 @@
     hero.prepend(box);
   });
 })();
+
+// ---------- Micro-interacțiuni ----------
+(function () {
+  // Steluța de favorite: mic „pop" la apăsare (funcționează la click, atingere și tastatură)
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act=fav], [data-act=cmp], #fav-btn, #cmp-btn, #pop-fav, [data-del]');
+    if (!b) return;
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  });
+
+  // Titlul paginii de start apare cuvânt cu cuvânt (text reveal)
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-reveal-words]').forEach((el) => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const words = el.textContent.trim().split(/\s+/);
+      el.setAttribute('aria-label', el.textContent.trim());
+      el.innerHTML = words.map((w, i) => '<span class="word" aria-hidden="true" style="--i:' + i + '">' + w + '</span>').join(' ');
+    });
+  });
+})();

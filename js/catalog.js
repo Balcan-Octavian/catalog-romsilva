@@ -52,11 +52,16 @@
   }
 
   // ---------- Formular <-> filtre ----------
+  function syncClear() {
+    const b = document.querySelector('.clear-btn');
+    if (b) b.hidden = !$('f-cauta').value;
+  }
   function fillForm() {
     ['cauta', 'directie', 'ocol', 'specie', 'in_zona', 'volum_min', 'volum_max', 'pret_min', 'pret_max'].forEach((k) => {
       $('f-' + k).value = state.filtre[k] || '';
     });
     $('f-servitute').checked = state.filtre.servitute === 'false';
+    syncClear();
     markSelects();
     document.querySelectorAll('#f-tip_vanzare button').forEach((b) => b.classList.toggle('on', b.dataset.v === (state.filtre.tip_vanzare || '')));
     $('f-sort').value = state.sort;
@@ -66,6 +71,18 @@
   function markSelects() {
     document.querySelectorAll('.filters select').forEach((s) => s.classList.toggle('has-value', !!s.value));
   }
+  // Interval greșit (min > max): câmpurile tremură scurt și primești un mesaj
+  function checkRange(a, b) {
+    const x = parseFloat($(a).value), y = parseFloat($(b).value);
+    const bad = !isNaN(x) && !isNaN(y) && x > y;
+    [a, b].forEach((id) => {
+      $(id).classList.toggle('invalid', bad);
+      $(id).setAttribute('aria-invalid', bad);
+      if (bad) { $(id).classList.remove('shake'); void $(id).offsetWidth; $(id).classList.add('shake'); }
+    });
+    return bad;
+  }
+
   function readForm() {
     markSelects();
     const f = {};
@@ -176,7 +193,8 @@
       if (b) b.addEventListener('click', () => { state.filtre = {}; state.doarHarta = false; fillForm(); refresh(); });
       return;
     }
-    const html = state.items.map(lotHtml).join('') +
+    // La o căutare nouă, cardurile apar pe rând (reveal); la „încarcă mai multe" nu
+    const html = state.items.map((p, i) => append ? lotHtml(p) : lotHtml(p).replace('<article class="lot"', '<article class="lot reveal-item" style="--i:' + Math.min(i, 10) + '"')).join('') +
       (state.cursor ? '<button type="button" class="btn btn-outline load-more" id="more-btn">Încarcă mai multe (' + fmt.num(state.total - state.items.length) + ' rămase)</button>' : '');
     listEl.innerHTML = html;
     if (!append) listEl.scrollTop = 0;
@@ -236,7 +254,7 @@
 
   async function loadList() {
     const id = ++state.reqId;
-    UI.loading(listEl, 'Caut partizile…');
+    UI.skeleton(listEl, 5);
     $('results-count').textContent = 'Se încarcă…';
     try {
       const res = await API.partizi(listParams());
@@ -463,7 +481,7 @@
       $('map-count').innerHTML = '<b>' + fmt.num(features.length) + '</b> partizi pe hartă';
       renderNoGeo();
     } catch (err) {
-      $('map-count').textContent = 'Harta nu a putut încărca punctele: ' + err.message;
+      if ($('map-count')) $('map-count').textContent = 'Harta nu a putut încărca punctele: ' + err.message;
     } finally {
       $('map-loading').classList.remove('show');
     }
@@ -555,6 +573,31 @@
 
   // Pe desktop filtrele se aplică instant; pe telefon la fel, dar panoul se poate închide cu „Arată rezultatele"
   $('filters').addEventListener('input', (e) => { if (e.target.matches('input[type=number], input[type=text]')) refreshSoon(); });
+  // Verificăm intervalele când utilizatorul iese din câmp
+  ['volum', 'pret'].forEach((k) => ['_min', '_max'].forEach((s) => $('f-' + k + s).addEventListener('change', () => {
+    if (checkRange('f-' + k + '_min', 'f-' + k + '_max')) App.toast((k === 'pret' ? 'Prețul' : 'Volumul') + ' minim e mai mare decât maximul.');
+  })));
+
+  // Butonul ✕ din căutare: textul se „dizolvă", apoi câmpul se golește
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'clear-btn';
+  clearBtn.setAttribute('aria-label', 'Șterge căutarea');
+  clearBtn.textContent = '✕';
+  $('f-cauta').after(clearBtn);
+
+  $('f-cauta').addEventListener('input', syncClear);
+  clearBtn.addEventListener('click', () => {
+    const inp = $('f-cauta');
+    inp.classList.add('dissolve');
+    setTimeout(() => {
+      inp.value = '';
+      inp.classList.remove('dissolve');
+      syncClear();
+      inp.focus();
+      inp.dispatchEvent(new Event('input'));
+    }, 280);
+  });
   $('filters').addEventListener('change', (e) => { if (e.target.matches('select, input[type=checkbox]')) { readForm(); refresh(); } });
   $('f-tip_vanzare').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -579,6 +622,7 @@
   // ---------- Pornire ----------
   const params = readUrl();
   fillForm();
+  syncClear();
   renderActive();
   // Pe desktop, panoul de filtre e deschis implicit
   if (matchMedia('(min-width: 761px) and (min-height: 860px)').matches) { $('filters').classList.add('open'); $('filters-btn').setAttribute('aria-expanded', 'true'); }
