@@ -1,0 +1,82 @@
+// Efecte vizuale „de pădure":
+//  - pe calculator: copăcei și frunze care apar în urma cursorului
+//  - la click / atingere (și pe telefon): o mică explozie de frunze
+//  - pe pagina de start: frunze care cad în fundal
+// Totul se oprește dacă utilizatorul a cerut „reduce motion" din sistem.
+(function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const TREES = ['🌲', '🌳', '🌲', '🌿', '🍃'];
+  const LEAVES = ['🍃', '🍂', '🌿', '🍁'];
+  const MAX = 30;           // câte elemente pot fi pe ecran simultan
+  let alive = 0;
+  let last = { x: 0, y: 0, t: 0 };
+
+  const layer = document.createElement('div');
+  layer.className = 'fx-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(layer));
+
+  function spawn(x, y, char, cls, dx, dy) {
+    if (alive >= MAX) return;
+    const el = document.createElement('span');
+    el.className = 'fx ' + cls;
+    el.textContent = char;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.setProperty('--dx', dx + 'px');
+    el.style.setProperty('--dy', dy + 'px');
+    el.style.setProperty('--rot', (Math.random() * 120 - 60) + 'deg');
+    el.style.fontSize = (14 + Math.random() * 12) + 'px';
+    layer.appendChild(el);
+    alive++;
+    el.addEventListener('animationend', () => { el.remove(); alive--; });
+  }
+
+  // Nu desenăm peste hartă (ar încurca tragerea ei) și nici peste câmpuri de text
+  function blocked(target) {
+    return target.closest && target.closest('.maplibregl-canvas-container, input, select, textarea, .no-fx');
+  }
+
+  // Urma cursorului: doar pe dispozitive cu mouse
+  if (matchMedia('(pointer: fine)').matches) {
+    document.addEventListener('mousemove', (e) => {
+      const now = performance.now();
+      const dist = Math.hypot(e.clientX - last.x, e.clientY - last.y);
+      if (now - last.t < 45 || dist < 28 || blocked(e.target)) return;
+      last = { x: e.clientX, y: e.clientY, t: now };
+      const ch = TREES[Math.floor(Math.random() * TREES.length)];
+      spawn(e.clientX, e.clientY, ch, 'fx-trail', Math.random() * 30 - 15, -30 - Math.random() * 30);
+    }, { passive: true });
+  }
+
+  // Explozie de frunze la click / atingere pe butoane și carduri
+  document.addEventListener('pointerdown', (e) => {
+    if (blocked(e.target)) return;
+    if (!e.target.closest('button, .btn, .lot, a, .chip')) return;
+    for (let i = 0; i < 7; i++) {
+      const a = (Math.PI * 2 * i) / 7 + Math.random() * 0.5;
+      const r = 40 + Math.random() * 40;
+      spawn(e.clientX, e.clientY, LEAVES[i % LEAVES.length], 'fx-burst', Math.cos(a) * r, Math.sin(a) * r);
+    }
+  }, { passive: true });
+
+  // Frunze care cad în fundalul secțiunii .hero (pagina de start)
+  document.addEventListener('DOMContentLoaded', () => {
+    const hero = document.querySelector('.hero');
+    if (!hero) return;
+    const box = document.createElement('div');
+    box.className = 'falling';
+    box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('span');
+      s.textContent = LEAVES[i % LEAVES.length];
+      s.style.left = Math.random() * 100 + '%';
+      s.style.animationDelay = (-Math.random() * 12) + 's';
+      s.style.animationDuration = (9 + Math.random() * 8) + 's';
+      s.style.fontSize = (14 + Math.random() * 14) + 'px';
+      box.appendChild(s);
+    }
+    hero.prepend(box);
+  });
+})();
