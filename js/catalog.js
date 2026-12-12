@@ -24,7 +24,8 @@
     cursor: null,      // cursorul pentru „Încarcă mai multe"
     items: [],         // partizile afișate în listă
     total: 0,
-    geoCount: 0,       // câte partizi au coordonate valide (sunt pe hartă)
+    geoCount: null,    // câte partizi au coordonate valide (sunt pe hartă)
+    totalFaraBbox: null, // totalul cu filtrele curente, fără limitarea la zona hărții
     eu: null,          // poziția utilizatorului [lon, lat], dacă a permis
     medii: { directie: {}, specie: {} },
     reqId: 0,          // ignorăm răspunsurile vechi dacă filtrele s-au schimbat între timp
@@ -227,7 +228,9 @@
       state.items = res.date;
       state.cursor = res.pagina.urmator;
       state.total = res.pagina.total;
+      if (!state.doarHarta) state.totalFaraBbox = res.pagina.total;
       renderCount();
+      renderNoGeo();
       renderList(false);
     } catch (err) {
       if (id !== state.reqId) return;
@@ -250,6 +253,14 @@
       btn.disabled = false;
       btn.textContent = 'Nu s-a putut încărca. Încearcă din nou';
     }
+  }
+
+  // Câte partizi din rezultate nu apar pe hartă (coordonate lipsă sau greșite)
+  function renderNoGeo() {
+    const note = $('no-geo-note');
+    const fara = !state.doarHarta && state.totalFaraBbox !== null && state.geoCount !== null ? state.totalFaraBbox - state.geoCount : 0;
+    note.hidden = fara <= 0;
+    note.textContent = fara > 0 ? '📍 ' + fmt.num(fara) + ' partizi au coordonate lipsă sau greșite: apar doar în listă, nu pe hartă.' : '';
   }
 
   function renderCount() {
@@ -422,10 +433,7 @@
       state.geoCount = features.length;
       setGeo({ type: 'FeatureCollection', features });
       $('map-count').innerHTML = '<b>' + fmt.num(features.length) + '</b> partizi pe hartă';
-      const fara = fc.features.length - features.length;
-      const note = $('no-geo-note');
-      note.hidden = !fara;
-      note.textContent = fara ? fmt.num(fara) + ' partizi au coordonate lipsă sau greșite: apar doar în listă, nu pe hartă.' : '';
+      renderNoGeo();
     } catch (err) {
       $('map-count').textContent = 'Harta nu a putut încărca punctele: ' + err.message;
     } finally {
@@ -470,6 +478,7 @@
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
   function refresh() {
+    state.geoCount = null; state.totalFaraBbox = null;
     writeUrl();
     renderActive();
     state.reqId++;
@@ -506,7 +515,7 @@
   fillForm();
   renderActive();
   // Pe desktop, panoul de filtre e deschis implicit
-  if (matchMedia('(min-width: 761px)').matches) { $('filters').classList.add('open'); $('filters-btn').setAttribute('aria-expanded', 'true'); }
+  if (matchMedia('(min-width: 761px) and (min-height: 860px)').matches) { $('filters').classList.add('open'); $('filters-btn').setAttribute('aria-expanded', 'true'); }
   initMap();
   loadFatete();
   App.medii().then((m) => { state.medii = m; if (state.items.length) renderList(true); });
